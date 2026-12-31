@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subject Arcade</title>
+<meta name="claude:search" content="A math, English and science practice game for children and learners. Pick addition, subtraction, multiplication, division or MDAS, a level and a round length, then answer on a graph-paper arcade screen. Missed questions come back until solved, and each new round is a bit harder.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf4ff;--line:#cfe2f7;--card:#fff;--ink:#17224d;--edge:#17224d;--go:#ffd23f;--ok:#0b6b45;--no:#8a3b00;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111a38;--line:#1f2b54;--card:#1a2548;--ink:#f1f5ff;--edge:#8ea2e0;--ok:#72e6ad;--no:#ffbd80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111a38;--line:#1f2b54;--card:#1a2548;--ink:#f1f5ff;--edge:#8ea2e0;--ok:#72e6ad;--no:#ffbd80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/28px 28px;color:var(--ink);font:18px/1.45 Fredoka,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 96px}
+#help{position:fixed;z-index:20;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#ff9fb2;border-radius:99px}
+#help b{display:inline-block;width:1.5em;border-radius:50%;background:#17224d;color:#fff;margin-right:6px}
+#chat{position:fixed;z-index:20;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(370px,calc(100vw - 24px));height:min(480px,calc(100dvh - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:8px;margin:0;padding:12px}
+.head{display:flex;justify-content:space-between;align-items:center}.head h2{font-size:1.3rem}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:1rem}
+#log p{margin:0;padding:8px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--edge);align-self:flex-start}
+#log p.me{align-self:flex-end;background:#ffe566;color:#17224d}
+#chat{height:min(620px,calc(100dvh - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));overflow-y:auto}
+#log{min-height:110px}
+.pick,.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}
+.pick select{width:100%;font:inherit;padding:5px;border-radius:10px;border:2px solid var(--edge);background:var(--card);color:var(--ink)}
+.quick button{font-size:.9rem;padding:6px;background:#8ce9b5}
+dialog{background:var(--card);color:var(--ink);border:3px solid var(--edge);border-radius:20px;max-width:min(90vw,420px);text-align:center;font-size:1.3rem;font-weight:600}
+dialog::backdrop{background:#0009}dialog .row{justify-content:center}
+#leave{background:#ff9fb2}
+#talk{display:flex;gap:8px}#talk input{flex:1;min-width:0;font:inherit;padding:8px;border-radius:12px;border:3px solid var(--edge);background:var(--card);color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:2rem;margin:0}h2{margin:.2em 0}
+.panel{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 6px 0 var(--edge)}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-weight:600;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.opts label{position:relative;display:block}
+.opts input{position:absolute;opacity:0}
+.opts span{display:block;text-align:center;padding:10px;border:3px solid #17224d;border-radius:14px;background:var(--c,#fff);color:#17224d;font-weight:600;box-shadow:0 4px 0 #17224d;cursor:pointer;height:100%}
+.opts b{display:block;font-size:1.9rem;line-height:1.2}
+.opts input:checked+span{transform:translateY(4px);box-shadow:none;outline:4px solid var(--ink);outline-offset:2px}
+.opts input:checked+span:after{content:" ✓"}
+button,#ans{font:inherit;font-weight:600;border:3px solid #17224d;border-radius:14px;padding:10px 18px}
+button{background:var(--go);color:#17224d;cursor:pointer;box-shadow:0 4px 0 #17224d}
+button.alt{background:#fff}
+button:disabled{background:#d5d9e4;color:#3b4260;box-shadow:none;cursor:not-allowed}
+:focus-visible,.opts input:focus-visible+span{outline:4px solid #e0218a;outline-offset:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600}
+progress{width:100%;height:14px;accent-color:#e0218a}
+#q{font-size:clamp(1.8rem,8vw,3.2rem);font-weight:700;text-align:center;margin:18px 0}
+#ans{width:100%;font-size:1.8rem;text-align:center;background:var(--card);color:var(--ink);border-color:var(--edge)}
+#msg{min-height:3em;font-weight:600;margin-top:14px}
+.ok{color:var(--ok)}.no{color:var(--no)}
+.pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.04)}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.opts span{transition:none}}
+/* NEW LOOK */
+body{background:var(--bg) radial-gradient(circle at 12% 8%,#ff9fb266,transparent 30%),radial-gradient(circle at 90% 25%,#8ce9b555,transparent 32%),radial-gradient(circle at 50% 100%,#b9b4ff66,transparent 40%);background-color:var(--bg);background-attachment:fixed;min-height:100vh}
+header{background:linear-gradient(120deg,#5b3df5,#c0268f);color:#fff;padding:14px 18px;border-radius:24px;border:3px solid var(--edge);box-shadow:0 6px 0 var(--edge)}
+h1{font-size:clamp(1.6rem,7vw,2.4rem);text-shadow:0 3px 0 #17224d}h1:before{content:"🎮 "}
+.panel{border-radius:28px;padding:22px 18px;margin-top:18px}
+legend{font-size:1.2rem}
+#ops{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+#ops span{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:92px;padding:8px 4px;border-radius:20px;font-size:.95rem}
+#levels,#lens{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+#levels span,#lens span{border-radius:99px}
+.opts input:checked+span:after{content:"";}
+.opts input:checked+span{background:linear-gradient(#fff8,transparent),var(--c);outline-color:#e0218a}
+button{border-radius:99px;transition:transform .12s,filter .12s}
+button:enabled:hover{transform:translateY(-2px);filter:brightness(1.06)}
+button:enabled:active{transform:translateY(3px);box-shadow:none}
+#setup>button:not([type]),#start,#check,#next,#nextRound{font-size:1.2rem;flex:1 1 100%;width:100%}
+#setup>button{margin-top:8px}
+.stats span{background:#ffe566;color:#17224d;padding:4px 12px;border-radius:99px;border:2px solid #17224d}
+progress{appearance:none;border:2px solid var(--edge);border-radius:99px;overflow:hidden;height:18px;margin-top:12px;background:var(--card)}
+progress::-webkit-progress-bar{background:var(--card)}progress::-webkit-progress-value{background:linear-gradient(90deg,#8ce9b5,#e0218a)}progress::-moz-progress-bar{background:#e0218a}
+#q{background:var(--bg);border:3px dashed var(--edge);border-radius:22px;padding:24px 8px}
+#ans{border-radius:99px}
+#msg:not(:empty){padding:12px 16px;border:3px solid currentColor;border-radius:18px}
+#done{text-align:center}#done h2:before{content:"🏆";display:block;font-size:3.5rem}#done .row{justify-content:center}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+/* PHONE LAYOUT */
+button,.opts span,select{touch-action:manipulation}
+@media(max-width:520px){
+main{padding:8px 8px 92px}
+header{padding:8px 12px;border-radius:18px}h1{font-size:1.45rem}#snd{font-size:.85rem;padding:6px 10px}
+.panel{padding:14px 12px;margin-top:12px;border-radius:20px}
+#ops{grid-template-columns:repeat(3,1fr);gap:8px}#ops span{min-height:72px;font-size:.82rem;border-radius:16px}#ops b{font-size:1.5rem}
+#levels{grid-template-columns:repeat(3,1fr)}#lens{grid-template-columns:repeat(2,1fr)}
+#q{padding:16px 6px;margin:12px 0}.row{margin-top:10px;gap:8px}button{min-height:48px}
+.stats{font-size:.9rem}
+#choices{grid-template-columns:1fr}
+#chat{left:8px;right:8px;width:auto;height:calc(100dvh - 92px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.quick{grid-template-columns:repeat(2,1fr)}.quick button{min-height:40px}#talk input,.pick select{font-size:16px}
+}
+</style></head><body><main>
+<header><h1>Subject Arcade</h1><button id="snd" class="alt" aria-pressed="false">Sound off</button></header>
+
+<form id="setup" class="panel">
+<fieldset><legend>Choose a subject or operation</legend><div class="opts" id="ops"></div></fieldset>
+<fieldset><legend>Choose a level</legend><div class="opts" id="levels"></div></fieldset>
+<fieldset><legend>How many questions?</legend><div class="opts" id="lens"></div></fieldset>
+<p id="best"></p><button type="button" id="resume" class="alt" hidden>Continue saved round</button> <button>Next: how to play</button>
+</form>
+
+<section id="how" class="panel" hidden aria-labelledby="howh">
+<h2 id="howh" tabindex="-1">How to play</h2>
+<p><strong>English, Science, History and Geography:</strong> tap the answer you think is right.</p>
+<p>For math, type a whole number (or a fraction like 3/4 in fraction modes), then press Enter or “Check answer”. A first-try answer earns 10 points and builds your streak. A missed question comes back until you solve it, worth 5 points. The next round unlocks once every question is solved, and it is a bit harder.</p>
+<h2>MDAS example</h2>
+<p><strong>2 + 12 ÷ 3 × 2</strong></p>
+<ol><li>Parentheses come first (none here).</li><li>Multiply and divide from left to right: 12 ÷ 3 = 4, then 4 × 2 = 8.</li><li>Add and subtract from left to right: 2 + 8 = <strong>10</strong>.</li></ol>
+<h2>More modes</h2><p><strong>GMDAS:</strong> grouping symbols ( ) and [ ] first, inside ones before outside.<br><strong>PEMDAS:</strong> parentheses, then exponents (3² = 9), then × ÷, then + −.<br><strong>Fractions:</strong> to add or subtract, make the bottom numbers match: 1/2 + 1/4 = 2/4 + 1/4 = 3/4. To multiply, multiply tops and bottoms: 1/2 × 3/4 = 3/8.</p>
+<div class="row"><button id="start">Start the round</button><button class="alt menu">Back to choices</button></div>
+</section>
+
+<section id="game" class="panel" hidden>
+<div class="stats"><span id="prog"></span><span id="score"></span><span id="streak"></span></div>
+<progress id="bar" aria-label="Questions solved"></progress>
+<form id="play" novalidate>
+<label for="ans"><div id="q" tabindex="-1"></div></label>
+<input id="ans" inputmode="numeric" autocomplete="off" aria-describedby="msg" placeholder="Your answer">
+<div class="opts" id="choices"></div>
+<div class="row"><button id="check">Check answer</button><button type="button" id="next" hidden>Next question</button></div>
+</form>
+<div id="msg" role="status" aria-live="polite"></div>
+<div class="row"><button type="button" disabled id="lock"></button></div>
+<div class="row"><button type="button" id="watch" class="alt">▶ Watch lesson</button><button type="button" id="leave">🚪 LEAVE</button><button class="alt" id="again">Restart round</button><button class="alt menu">Change mode</button></div>
+</section>
+
+<section id="done" class="panel" hidden aria-labelledby="doneh">
+<h2 id="doneh" tabindex="-1">Round complete!</h2>
+<p id="sum"></p>
+<div class="row"><button type="button" id="retry" hidden>Retry missed questions</button><button id="nextRound">NEXT ROUND</button><button class="alt" id="replay">Replay this round</button><button class="alt menu">Change mode</button></div>
+</section>
+</main>
+<dialog id="movie" aria-labelledby="mh" style="width:min(92vw,420px)"><p id="mh">Mini lesson</p><div aria-live="polite"><div id="scene" style="font-size:2rem;min-height:3.2em"></div><p id="cap" style="font-size:1.05rem;min-height:4.5em"></p></div><progress id="mbar" aria-label="Lesson progress"></progress><div class="row"><button type="button" id="mplay">Pause</button><button type="button" id="mclose" class="alt">Close</button></div></dialog>
+<dialog id="quit" aria-labelledby="quith"><p id="quith">Don't give up! You can do it!</p><div class="row"><button type="button" id="stay" autofocus>Let's keep going!</button><button type="button" id="go" class="alt">Leave game</button></div></dialog>
+<section id="chat" class="panel" role="dialog" aria-labelledby="chath" hidden>
+<div class="head"><h2 id="chath">Subject AI Tutor</h2><button type="button" class="alt" id="close" aria-label="Close tutor">✕</button></div>
+<div class="pick"><label>Grade<select id="grade"></select></label><label>Subject<select id="subject"></select></label></div>
+<div id="log" role="log" aria-live="polite" tabindex="0"><p>Hi! I'm your Subject AI Tutor. Need help with a question?</p></div>
+<div class="quick"><button type="button" data-q="retry">Let's try again</button><button type="button" data-q="wrong">What's wrong?</button><button type="button" data-q="sum">Summarize</button><button type="button" data-q="guide">Guide</button><button type="button" data-q="understand" style="grid-column:1/-1">Understand</button></div>
+<small id="ver"></small>
+<form id="talk"><input id="say" aria-label="Message the tutor" autocomplete="off" maxlength="300" placeholder="Ask a question"><button id="send">SEND</button></form>
+</section>
+<button type="button" id="help" aria-expanded="false" aria-controls="chat"><b aria-hidden="true">?</b>HELP</button>
+<script>
+// LOGIC
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function evaluate(s){const t=s.match(/\d+|[+−×÷()\[\]²³]/g);let i=0;
+ const atom=()=>{const x=t[i++];let v;if(x==='('||x==='['){v=expr();i++}else v=+x;while(t[i]==='²'||t[i]==='³')v**=t[i++]==='²'?2:3;return v};
+ const term=()=>{let v=atom();while(t[i]==='×'||t[i]==='÷')v=t[i++]==='×'?v*atom():v/atom();return v};
+ const expr=()=>{let v=term();while(t[i]==='+'||t[i]==='−')v=t[i++]==='+'?v+term():v-term();return v};
+ return expr()}
+// e = rounds completed before this one; it widens and raises the number ranges
+function makeText(op,d,e0=0){
+ const lo=1+e0*[1,5,40][d],big=[10,100,999][d]+e0*[3,20,150][d],h=Math.floor(e0/2);
+ let a=rnd(lo,big),b=rnd(lo,big);
+ if(op==='add')return `${a} + ${b}`;
+ if(op==='sub')return `${Math.max(a,b)} − ${Math.min(a,b)}`;
+ const f=()=>d===0?[rnd(1+h,5+e0),rnd(1+h,5+e0)]:d===1?[rnd(2+h,12+e0),rnd(2+h,12+e0)]:[rnd(11+h,30+2*e0),rnd(3+h,15+e0)];
+ [a,b]=f();
+ if(op==='mul'){const m=()=>rnd(Math.min([1,2,4][d]+h,6),Math.min([5,10,10][d]+e0,10));return `${m()} × ${m()}`}
+ if(op==='div')return `${a*b} ÷ ${b}`;
+ const m=[5,9,15][d]+e0*[1,2,3][d],n=()=>rnd(2+h,m);
+ a=n();b=n();const c=n(),e=n(),k=n();
+ if(op==='gmdas'){const g=[[()=>`(${a} + ${b}) × ${c}`,()=>`${a} × (${b+c} − ${c})`],[()=>`[${a} + (${b} × ${c})] − ${rnd(1,a)}`,()=>`(${k*e} ÷ ${e}) × (${b} + ${c})`],[()=>`[(${a} + ${b}) × ${c}] − (${k*c} ÷ ${k})`,()=>`${a} × [${b} + (${c} × ${e})]`]][d];return g[rnd(0,g.length-1)]()}
+ if(op==='pemdas'){const x=rnd(2,[4,6,9][d]+h),y=rnd(2,3+d),g=[[()=>`${x}² + ${b}`,()=>`${a} + ${x}² × ${y}`],[()=>`(${y} + ${x})² − ${rnd(1,(y+x)**2)}`,()=>`${k*x} ÷ ${x} + ${y}³`],[()=>`${a} × (${x}² − ${Math.min(y,4)}) + ${c}`,()=>`[${y}³ + (${k*x} ÷ ${x})] × ${c}`]][d];return g[rnd(0,g.length-1)]()}
+ const sets=[
+  [()=>`${a} + ${b} × ${c}`,()=>`${a} × ${b} − ${rnd(1,a*b)}`,()=>`${k*c} ÷ ${c} + ${a}`],
+  [()=>`${a} × ${b} + ${c} × ${e}`,()=>`${k*b} ÷ ${b} + ${c} × ${e}`,()=>`${a} + ${b} × ${c} − ${rnd(1,a)}`],
+  [()=>`(${a} + ${b}) × ${c} − ${rnd(1,c)}`,()=>`${a} × (${b+c} − ${c}) + ${k*e} ÷ ${e}`,()=>`${k*b} ÷ ${b} × ${c} + ${e}`,()=>`(${k*c+e} − ${e}) ÷ ${c} + ${a} × ${b}`,()=>`${a*b} − ${a} + ${c} × ${e}`]];
+ return sets[d][rnd(0,sets[d].length-1)]()}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fraction=(n,d)=>{const g=gcd(n,d);return d===g?`${n/g}`:`${n/g}/${d/g}`};
+const BANK={"hist":["The past is studied in?|history|cooking|music;A time of 100 years is a?|century|decade|week;A time of 10 years is a?|decade|century|month;Old objects are kept in a?|museum|bakery|garage;Who came first in your family?|grandparents|children|babies;Before cars, people often rode?|horses|rockets|jets;A line of events in order is a?|timeline|menu|map key;Yesterday is in the?|past|future|present;National hero of the Philippines?|Jose Rizal|Albert Einstein|Isaac Newton;The Egyptians built the?|pyramids|Eiffel Tower|Colosseum;A king's wife is a?|queen|knight|farmer;Long ago, light often came from?|candles|LED bulbs|phones;A very old written record is a?|document|sandwich|balloon;Tomorrow is in the?|future|past|middle ages;Dinosaurs lived before?|people|the Earth|the Sun;A person who digs up old things?|archaeologist|pilot|dentist;Knights often lived near?|castles|airports|malls;A year has how many months?|12|10|8;Old letters help us learn about the?|past|weather tomorrow|future;The Great Wall is in?|China|Brazil|Canada","Philippine independence was proclaimed in?|1898|1946|1521;Who proclaimed it in Kawit?|Emilio Aguinaldo|Jose Rizal|Manuel Quezon;Magellan reached the Philippines in?|1521|1898|1945;Leader who fought Magellan at Mactan?|Lapulapu|Bonifacio|Mabini;Founder of the Katipunan?|Andres Bonifacio|Antonio Luna|Sergio Osmeña;Author of Noli Me Tangere?|Jose Rizal|Apolinario Mabini|Juan Luna;First US President?|George Washington|Abraham Lincoln|Thomas Edison;World War II ended in?|1945|1918|1939;World War I began in?|1914|1939|1898;Romans spoke?|Latin|French|Arabic;Pharaohs ruled ancient?|Egypt|Greece|China;Democracy famously began in?|Athens|London|Tokyo;First person to walk on the Moon?|Neil Armstrong|Yuri Gagarin|Buzz Aldrin;The Colosseum is in?|Rome|Paris|Cairo;Spain ruled the Philippines for about?|300 years|30 years|1,000 years;The Berlin Wall fell in?|1989|1969|2001;Paper was invented in?|China|Italy|Mexico;People Power in the Philippines was in?|1986|1972|1946;The Inca lived mainly in?|the Andes|the Alps|the Sahara;Columbus reached the Americas in?|1492|1592|1392","The French Revolution began in?|1789|1776|1815;US Declaration of Independence year?|1776|1789|1812;Constantinople fell in?|1453|1066|1492;The Magna Carta was sealed in?|1215|1066|1415;The Norman Conquest of England was in?|1066|1215|1588;The Renaissance began in?|Italy|Russia|Sweden;The printing press in Europe is credited to?|Gutenberg|Galileo|Newton;The Treaty of Paris of 1898 passed the Philippines to the?|United States|British|Japanese;The Cold War rivals were the US and?|Soviet Union|Brazil|India;Napoleon's final defeat was at?|Waterloo|Trafalgar|Leipzig;The Industrial Revolution began in?|Britain|China|Egypt;Cuneiform was developed in?|Mesopotamia|Peru|Japan;The United Nations was founded in?|1945|1919|1960;First President of the Philippine Commonwealth?|Manuel Quezon|Jose Laurel|Manuel Roxas;The Code of Hammurabi is from?|Babylon|Sparta|Rome;The Meiji Restoration was in?|Japan|Korea|Thailand;Martial law in the Philippines was declared in?|1972|1986|1965;The Russian Revolutions happened in?|1917|1905 only|1945;The Silk Road was mainly for?|trade|farming|sports;Brain of the Philippine Revolution?|Apolinario Mabini|Antonio Luna|Melchora Aquino"],"geo":["A drawing of places is a?|map|poem|song;A very large body of salt water?|ocean|pond|puddle;Land with water all around?|island|hill|valley;A very high landform?|mountain|plain|beach;The sun rises in the?|east|west|north;The opposite of north is?|south|east|west;A round model of Earth?|globe|cube|clock;Capital of the Philippines?|Manila|Cebu City|Davao City;A large sandy dry place?|desert|swamp|lake;Water that flows to the sea?|river|island|rock;A place with many trees?|forest|desert|runway;The coldest area is near the?|poles|equator|beach;A mountain that can erupt?|volcano|valley|delta;The Philippines is in?|Asia|Africa|Europe;Land beside the sea?|coast|peak|cave;A small town in the country?|village|ocean|planet;Which is blue on most maps?|water|roads|forests;A compass shows?|direction|time|weight;Low land between hills?|valley|summit|cliff;People who live in the Philippines?|Filipinos|Brazilians|Canadians","How many continents are commonly taught?|7|5|9;Largest ocean?|Pacific|Atlantic|Indian;Largest continent?|Asia|Africa|Europe;Smallest continent?|Australia|Europe|Antarctica;Largest island of the Philippines?|Luzon|Cebu|Palawan;Capital of Japan?|Tokyo|Osaka|Kyoto;Capital of France?|Paris|Lyon|Rome;The line at 0 degrees latitude?|equator|prime meridian|tropic;Largest hot desert?|Sahara|Gobi|Kalahari;Highest mountain above sea level?|Everest|Apo|Fuji;Mayon Volcano is in?|Albay|Batangas|Bukidnon;Highest Philippine mountain?|Mount Apo|Mayon|Pinatubo;The Nile flows into the?|Mediterranean Sea|Red Sea|Indian Ocean;Capital of Australia?|Canberra|Sydney|Melbourne;Country shaped like a boot?|Italy|Spain|Greece;Longest river in the Philippines?|Cagayan River|Pasig River|Pampanga River;The Amazon is mostly in?|South America|Africa|Asia;Southern main island group?|Mindanao|Luzon|Visayas;Capital of Canada?|Ottawa|Toronto|Vancouver;Frozen continent?|Antarctica|Asia|Africa","Latitude measures distance from the?|equator|prime meridian|poles only;Longitude is measured from the?|prime meridian|equator|date palm;Deepest ocean trench?|Mariana|Java|Tonga;Deepest known trench near the Philippines?|Philippine Trench|Manila Bay|Sulu Ridge;Capital of Brazil?|Brasília|Rio de Janeiro|São Paulo;Capital of Turkey?|Ankara|Istanbul|Izmir;Largest country by area?|Russia|Canada|China;Smallest country?|Vatican City|Monaco|Malta;A river mouth landform of sediment?|delta|fjord|mesa;A deep narrow glacial sea inlet?|fjord|delta|atoll;A ring-shaped coral island?|atoll|isthmus|mesa;A narrow strip joining two lands?|isthmus|strait|gulf;A narrow water passage?|strait|isthmus|plateau;A high flat landform?|plateau|basin|delta;The Andes are in?|South America|Europe|Africa;Lines joining equal heights on a map?|contour lines|borders|meridians;The Ring of Fire circles the?|Pacific|Atlantic|Arctic;Country with most land in the Sahara?|Algeria|Kenya|Iran;Capital of New Zealand?|Wellington|Auckland|Christchurch;Plates move in the theory of?|plate tectonics|evolution|relativity"],"eng": ["Plural of cat?|cats|cates|caties;Opposite of hot?|cold|warm|sunny;Which is a verb?|run|red|table;Which is a noun?|dog|quickly|happy;Opposite of big?|small|tall|huge;A sentence starts with a?|capital letter|comma|period;I ___ a student.|am|is|are;She ___ happy.|is|am|are;Which word rhymes with hat?|bat|hot|hit;Which is a color?|blue|jump|chair;Plural of box?|boxes|boxs|boxies;Which ends a question?|?|.|,;Opposite of up?|down|over|top;___ apple|an|a|two;Which is a vowel?|e|t|s;They ___ friends.|are|is|am;Which is an animal?|horse|spoon|cloud;Opposite of day?|night|noon|sun;Which is spelled right?|friend|freind|frend;Past of jump?|jumped|jumps|jumping", "Past tense of go?|went|goed|gone;Which is an adjective?|bright|sing|slowly;Which is an adverb?|quickly|quick|quickness;Synonym of happy?|glad|angry|tired;Antonym of begin?|end|start|open;Plural of child?|children|childs|childes;Which is a pronoun?|they|chair|green;Past of eat?|ate|eated|eats;He ___ to school daily.|goes|go|going;Which is spelled right?|because|becuase|becouse;Which joins two ideas?|but|under|very;Plural of leaf?|leaves|leafs|leafes;Synonym of fast?|rapid|slow|calm;Which is a proper noun?|Manila|city|river;___ going home. (they are)|They're|Their|There;Comparative of good?|better|gooder|best;Past of write?|wrote|writed|written;Which is a preposition?|under|jump|soft;A story's main person is the?|character|setting|title;Where and when a story happens?|setting|plot|theme", "\"As brave as a lion\" is a?|simile|metaphor|pun;\"Time is gold\" is a?|metaphor|simile|idiom;\"The wind whispered\" shows?|personification|hyperbole|simile;Synonym of abundant?|plentiful|scarce|tiny;Antonym of ancient?|modern|old|historic;Which is spelled right?|necessary|neccessary|necesary;Neither of them ___ ready.|is|are|were;If I ___ you, I would rest.|were|am|is;Which is passive voice?|The cake was eaten.|He ate cake.|She is eating.;The central message of a story?|theme|setting|dialogue;Past participle of swim?|swum|swam|swimmed;\"I've told you a million times\" is?|hyperbole|simile|alliteration;Repeated first sounds are?|alliteration|rhyme|irony;A word replacing a noun is a?|pronoun|adverb|conjunction;Meaning of reluctant?|unwilling|eager|proud;Correct: between you and ___|me|I|myself;Which is a conjunction?|although|beneath|rapidly;Prefix meaning \"again\"?|re-|un-|pre-;Who tells a first-person story?|a character using I|an unnamed outsider|the reader;Synonym of benevolent?|kind|cruel|lazy"], "sci": ["What do plants need to make food?|sunlight|darkness|sand;Which animal lays eggs?|chicken|dog|cat;We see with our?|eyes|ears|nose;Water freezes into?|ice|steam|smoke;The Sun is a?|star|planet|moon;Which is a living thing?|tree|rock|spoon;We hear with our?|ears|eyes|hands;Fish breathe using?|gills|wings|feet;Which can fly?|bird|turtle|frog;Roots are part of a?|plant|car|cloud;Which is a liquid?|milk|wood|brick;A baby frog is a?|tadpole|puppy|cub;We smell with our?|nose|tongue|knee;Rain falls from?|clouds|caves|trees;Which is hot?|fire|snow|ice cream;How many legs has an insect?|six|four|eight;Which planet do we live on?|Earth|Mars|Venus;Bees help flowers by?|pollinating|watering|cutting;Which pulls things down?|gravity|color|sound;Teeth help us?|chew food|hear|see", "Which gas do we need to breathe?|oxygen|helium|neon;Plants take in which gas?|carbon dioxide|helium|hydrogen;Which organ pumps blood?|heart|liver|stomach;Water boils at sea level at?|100 °C|50 °C|200 °C;Closest planet to the Sun?|Mercury|Venus|Mars;Liquid turning to gas is?|evaporation|freezing|melting;Gas turning to liquid is?|condensation|boiling|melting;An animal eating only plants is a?|herbivore|carnivore|omnivore;Which is a mammal?|whale|shark|lizard;We breathe using our?|lungs|kidneys|bones;Largest planet?|Jupiter|Saturn|Earth;Plants make food by?|photosynthesis|digestion|respiration;Which conducts electricity well?|copper|rubber|plastic;The Moon moves around the?|Earth|Mars|Jupiter;Sound cannot travel through?|a vacuum|water|steel;The hard frame of the body is the?|skeleton|skin|muscle;Which is a solid?|stone|oil|air;Magnets attract?|iron|paper|glass;A caterpillar becomes a?|butterfly|spider|worm;The red planet is?|Mars|Neptune|Mercury", "The powerhouse of the cell?|mitochondrion|nucleus|ribosome;Chemical symbol of water?|H₂O|CO₂|O₂;Symbol for gold?|Au|Ag|Go;Symbol for iron?|Fe|Ir|In;Unit of force?|newton|joule|watt;Unit of energy?|joule|volt|pascal;Negative particle in an atom?|electron|proton|neutron;Neutral particle in an atom?|neutron|electron|ion;pH of pure water at 25 °C?|7|1|14;DNA in a plant cell is mostly in the?|nucleus|cell wall|vacuole;Plant cells have, animal cells lack?|cell wall|membrane|cytoplasm;Most common gas in air?|nitrogen|oxygen|argon;Blood cells that fight germs?|white|red|platelets;Speed with direction is?|velocity|mass|density;Mass divided by volume is?|density|weight|pressure;Table salt formula?|NaCl|KCl|HCl;Rock formed from cooled magma?|igneous|sedimentary|metamorphic;Energy of motion is?|kinetic|potential|chemical;Tubes that carry water in plants?|xylem|phloem|stomata;Atomic number counts the?|protons|neutrons|molecules"]};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+// later rounds move up a level every two rounds, stopping at Hard
+function quiz(op,d,len,num){return mix(BANK[op][Math.min(2,d+Math.floor((num-1)/2))].split(';')).slice(0,len).map(r=>{const [text,value,...w]=r.split('|');return{text,value,ans:value,choices:[value,...w]}})}
+function makeQ(op,d,e=0){
+ if(op[0]!=='f'){const text=makeText(op,d,e);return{text,value:evaluate(text)}}
+ const top=[6,9,12][d]+e;let q=rnd(2,top),s=d===0?q:d===1?q*rnd(2,3):rnd(2,top),p=rnd(1,q-1),r=rnd(1,s-1),sign={fadd:'+',fsub:'−',ftimes:'×'}[op];
+ if(op==='fsub'&&p*s<r*q)[p,q,r,s]=[r,s,p,q];
+ const num=op==='ftimes'?p*r:op==='fadd'?p*s+r*q:p*s-r*q;
+ return{text:`${p}/${q} ${sign} ${r}/${s}`,value:num/(q*s),ans:fraction(num,q*s)}}
+function makeRound(op,d,len,num=1){const seen=new Map();if(BANK[op])for(const x of quiz(op,d,len,num))seen.set(x.text,x);while(seen.size<len){const x=makeQ(op,d,num-1);seen.set(x.text,x)}
+ return{num,len,queue:[...seen.values()].map(x=>({...x,missed:false})),solved:0,asked:0,score:0,streak:0,first:0}}
+// whole number, fraction (3/4) or mixed number (1 1/2)
+const parse=s=>{const m=s.trim().match(/^(?:(\d+)\s+(?=\d+\s*\/))?(\d+)(?:\s*\/\s*(\d+))?$/);if(!m)return null;const d=+(m[3]??1);return d?((+m[1]||0)*d+ +m[2])/d:null};
+function answer(r,n){const q=r.queue.shift(),right=n===q.value;
+ if(!q.missed)r.asked++;
+ if(right){r.solved++;r.score+=q.missed?5:10;r.streak++;if(!q.missed)r.first++}
+ else{q.missed=true;r.streak=0;r.queue.push(q)}
+ return{right,q}}
+// UI
+const $=s=>document.querySelector(s);
+const store={get(k){try{return JSON.parse(localStorage.getItem('mathArcade.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('mathArcade.'+k,JSON.stringify(v))}catch{}}};
+const prefs=Object.assign({op:'add',d:'0',len:'10',sound:false},store.get('prefs'));
+function radios(id,name,items){$(id).innerHTML=items.map(([v,l,sym,c])=>`<label><input type="radio" name="${name}" value="${v}" ${prefs[name]===v?'checked':''}><span style="--c:${c||'#fff'}">${sym?`<b aria-hidden="true">${sym}</b>`:''}${l}</span></label>`).join('')}
+radios('#ops','op',[['add','Addition','+','#ff9fb2'],['sub','Subtraction','−','#ffc078'],['mul','Times','×','#ffe566'],['div','Division','÷','#8ce9b5'],['mdas','MDAS','( )','#b9b4ff'],['gmdas','GMDAS','[ ]','#9fd8ff'],['pemdas','PEMDAS','x²','#f3b5f0'],['fadd','Fraction +','½+','#ffd0a8'],['fsub','Fraction −','½−','#c8f08f'],['ftimes','Fraction ×','½×','#a8ece6'],['eng','English','Aa','#ffc9de'],['sci','Science','🔬','#d4f7a8'],['hist','History','🏛️','#f5deb3'],['geo','Geography','🌏','#bfe6ff']]);
+radios('#levels','d',[['0','Easy'],['1','Medium'],['2','Hard']]);
+radios('#lens','len',[['10','10 questions'],['20','20 questions']]);
+let round,level=1,locked=false,audio;
+function show(id){for(const s of ['#setup','#how','#game','#done'])$(s).hidden=s!==id;scrollTo(0,0)}
+function bestText(){$('#resume').hidden=!store.get('saved');$('#best').textContent=`Your best score: ${store.get('best')||0}`}
+function soundLabel(){$('#snd').textContent=prefs.sound?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',prefs.sound)}
+function beep(ok){if(!prefs.sound)return;try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?660:300;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch{}}
+const said=q=>q.choices?`${q.text} Answer: ${q.ans}.`:`${q.text} = ${q.ans??q.value}.`;
+function stats(){$('#score').textContent=`Score: ${round.score}`;$('#streak').textContent=`Streak: ${round.streak}`;$('#bar').max=round.len;$('#bar').value=round.solved;
+ const left=round.queue.filter(q=>q.missed).length;
+ $('#lock').textContent=`🔒 Next round locked${left?`: ${left} to retry`:''}`}
+function ask(){const q=round.queue[0];if(!q)return finish();
+ if(!round.reviewed&&round.asked===round.len)return review();locked=false;
+ $('#prog').textContent=q.missed?`Round ${round.num} retries: ${round.queue.length} left`:`Round ${round.num}: question ${round.asked+1} of ${round.len}`;
+ $('#q').textContent=q.choices?q.text:q.text+' = ?';$('#q').style.fontSize=q.choices?'1.5rem':'';$('#choices').replaceChildren(...mix(q.choices||[]).map(c=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=c;b.onclick=()=>{$('#ans').value=c;$('#play').requestSubmit()};return b}));$('#msg').textContent='';$('#msg').className='';
+ const i=$('#ans'),cur=round.queue[0],pick=!!cur.choices,frac=!pick&&cur.ans!==undefined;i.hidden=pick;i.inputMode=frac?'text':'numeric';i.placeholder=frac?'Like 3/4':'Your answer';i.value='';i.readOnly=false;i.removeAttribute('aria-invalid');$('#check').hidden=!!q.choices;$('#next').hidden=true;stats();i.focus()}
+function saveRound(){store.set('saved',{round,prefs:{op:prefs.op,d:prefs.d,len:prefs.len}})}
+function begin(){store.set('saved',null);round=makeRound(prefs.op,+prefs.d,+prefs.len,level);show('#game');ask()}
+function results(title,text,open){$('#doneh').textContent=title;$('#sum').textContent=text;$('#retry').hidden=open;$('#nextRound').disabled=!open;$('#nextRound').textContent=open?'NEXT ROUND':'🔒 NEXT ROUND';show('#done');$('#doneh').focus()}
+// Shown once, after the last new question, if anything was missed
+function review(){round.reviewed=true;results(`Round ${round.num} results`,`${round.first} of ${round.len} correct on the first try. Score so far: ${round.score}. Solve ${round.queue.length} missed to unlock the next round.`,false)}
+function finish(){const old=store.get('best')||0;if(round.score>old)store.set('best',round.score);
+ results(`Round ${round.num} complete!`,`You solved all ${round.len} questions, ${round.first} on the first try. Score: ${round.score}. ${round.score>old?'That is a new best!':'Best score: '+old+'.'}`,true)}
+$('#setup').onsubmit=e=>{e.preventDefault();level=1;const f=new FormData(e.target);for(const k of ['op','d','len'])prefs[k]=f.get(k);store.set('prefs',prefs);show('#how');$('#howh').focus()};
+$('#play').onsubmit=e=>{e.preventDefault();if(locked)return;
+ const i=$('#ans'),m=$('#msg'),n=round.queue[0].choices?i.value:parse(i.value);
+ if(n===null){i.setAttribute('aria-invalid','true');m.className='no';m.textContent=i.value.trim()?'Type a whole number like 12, or a fraction like 3/4. No letters or decimals.':'The answer box is empty. Type a number, then press Enter.';i.focus();return}
+ round.queue[0].typed=n;round.queue[0].typedText=i.value.trim();last=round.queue[0];locked=true;document.querySelectorAll('#choices button').forEach(b=>b.disabled=true);i.removeAttribute('aria-invalid');i.readOnly=true;const {right,q}=answer(round,n);
+ m.className=(right?'ok':'no')+' pop';
+ m.textContent=right?['Great work!','You got it!','Nice thinking!'][rnd(0,2)]+` ${said(q)}`:`Good try! ${said(q)} You’ll get another go at this one.`;
+ beep(right);stats();$('#check').hidden=true;const x=$('#next');x.hidden=false;x.textContent=round.queue.length&&(round.reviewed||round.asked<round.len)?'Next question':'See results';x.focus()};
+$('#next').onclick=ask;
+$('#retry').onclick=()=>{show('#game');ask()};
+$('#nextRound').onclick=()=>{if(round.queue.length)return;level=round.num+1;begin()};$('#start').onclick=$('#again').onclick=$('#replay').onclick=begin;
+document.querySelectorAll('.menu').forEach(b=>b.onclick=()=>{if(!$('#game').hidden)saveRound();bestText();show('#setup');$('#ops input:checked').focus()});
+$('#snd').onclick=()=>{prefs.sound=!prefs.sound;store.set('prefs',prefs);soundLabel();beep(true)};
+// MINI LESSONS: each step is [picture, explanation]. Plus, minus, times and division use the numbers on screen and stop before the answer.
+const LESSONS={
+add:[['🍎🍎🍎','Start with 3 apples.'],['🍎🍎🍎 + 🍎🍎','Get 2 more apples.'],['3 + 2 = 5','Count them all: 5. Adding puts groups together.']],
+sub:[['🍪🍪🍪🍪🍪','Start with 5 cookies.'],['🍪🍪🍪❌❌','Take 2 away.'],['5 − 2 = 3','3 are left. Subtracting takes away.']],
+mul:[['⭐⭐⭐⭐','One group has 4 stars.'],['⭐⭐⭐⭐<br>⭐⭐⭐⭐<br>⭐⭐⭐⭐','Make 3 equal groups.'],['3 × 4 = 12','Times means equal groups added together: 4 + 4 + 4.']],
+div:[['🍬🍬🍬🍬🍬🍬','You have 6 candies.'],['🍬🍬 | 🍬🍬 | 🍬🍬','Share them equally among 3 friends.'],['6 ÷ 3 = 2','Each friend gets 2.']],
+mdas:[['2 + 12 ÷ 3 × 2','Do × and ÷ first, from left to right.'],['2 + <b>4</b> × 2','12 ÷ 3 = 4.'],['2 + <b>8</b>','4 × 2 = 8.'],['10','Last, add: 2 + 8 = 10.']],
+gmdas:[['[2 + (3 × 2)] − 1','Start with the inside grouping.'],['[2 + <b>6</b>] − 1','3 × 2 = 6.'],['<b>8</b> − 1','Finish the brackets: 2 + 6 = 8.'],['7','8 − 1 = 7.']],
+pemdas:[['(1 + 2) × 3²','Parentheses first.'],['<b>3</b> × 3²','1 + 2 = 3.'],['3 × <b>9</b>','Then the exponent: 3² = 3 × 3.'],['27','Then multiply.']],
+fadd:[['1/2 + 1/4','The bottom numbers are different.'],['<b>2/4</b> + 1/4','1/2 is the same as 2/4.'],['3/4','Add the tops. Keep the bottom.']],
+fsub:[['3/4 − 1/2','Make the bottom numbers match.'],['3/4 − <b>2/4</b>','1/2 is the same as 2/4.'],['1/4','Subtract the tops. Keep the bottom.']],
+ftimes:[['1/2 × 3/4','No need to match the bottoms.'],['(1 × 3) / (2 × 4)','Multiply top by top and bottom by bottom.'],['3/8','That is half of three quarters.']],
+eng:[['🐶 dog','A noun names a person, place, animal or thing.'],['🏃 run','A verb tells an action.'],['The <b>happy</b> dog runs.','An adjective describes a noun.']],
+sci:[['☀️','A plant gets light from the sun.'],['💧 + 🌬️','It takes in water and carbon dioxide.'],['🌿','It makes food and gives off oxygen. This is photosynthesis.']],
+hist:[['⬅️ past','History is about what happened before now.'],['1521 → 1898 → 1946','A timeline puts events in order.'],['📜 🏺','Old writings and objects give us clues.']],
+geo:[['🗺️','A map is a drawing of a place from above.'],['🧭','North is up on most maps. South is down.'],['🌅','East is to the right and west is to the left.']]};
+let film,at=0,timer;
+function frame(){const [pic,text]=film[at],x=$('#scene');x.innerHTML=pic;x.className='';void x.offsetWidth;x.className='pop';$('#cap').textContent=text;$('#mbar').max=film.length;$('#mbar').value=at+1}
+function stop(){clearInterval(timer);timer=0;$('#mplay').textContent=at<film.length-1?'Play':'Replay'}
+function play(){clearInterval(timer);$('#mplay').textContent='Pause';timer=setInterval(()=>{at++;frame();if(at===film.length-1)stop()},4000)}
+function lessonFor(){const q=locked?last:round.queue[0],op=prefs.op,m=q.text.match(/^(\d+) [+−×÷] (\d+)$/);
+ if(!m||!['add','sub','mul','div'].includes(op))return LESSONS[op].map(([pic,t])=>[pic,'Example: '+t]);
+ const a=+m[1],b=+m[2],row=n=>'⭐'.repeat(n),ask=t=>[q.text+' = ?',t];
+ if((op==='add'&&a+b>30)||(op==='sub'&&a>30)||(op==='mul'&&(a>10||b>10))||(op==='div'&&a>40))return [[q.text,'Look at the numbers in your question.'],ask({add:'Add the ones first, then the tens, then the hundreds. Carry when you reach 10.',sub:'Subtract the ones first, then the tens. Borrow if you need to.',mul:`Break ${b} into tens and ones. Multiply each part by ${a}, then add.`,div:`Think: what number times ${b} makes ${a}?`}[op])];
+ if(op==='add')return [[row(a),`Start with ${a}.`],[row(a)+' + '+row(b),`Add ${b} more.`],ask('Now count them all. What do you get?')];
+ if(op==='sub')return [[row(a),`Start with ${a}.`],[row(a-b)+'❌'.repeat(b),`Take ${b} away.`],ask('Now count the stars that are left.')];
+ if(op==='mul')return [[row(b),`One group has ${b}.`],[Array(a).fill(row(b)).join('<br>'),`Make ${a} equal groups of ${b}.`],ask('Now add the groups together. What do you get?')];
+ return [[row(a),`You have ${a} stars.`],[Array(b).fill('🧺').join(' '),`Share them equally into ${b} baskets, one at a time.`],ask('How many stars go in each basket?')]}
+$('#watch').onclick=()=>{film=lessonFor();at=0;frame();$('#movie').showModal();play()};
+$('#mplay').onclick=()=>{if(timer)return stop();if(at===film.length-1){at=0;frame()}play()};
+$('#mclose').onclick=()=>$('#movie').close();$('#movie').onclose=()=>stop();
+bestText();soundLabel();
+// AI TUTOR: reads game state, never changes it. Claude is reached through the page's "sample" capability, so there is no API key here.
+let last,busy=false;const history=[];
+const tutor=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
+// ===== TUTOR KNOWLEDGE: edit this block to teach the tutor more =====
+// Add a subject: one new entry. Add learning material: put short text strings in its "materials" list.
+// Change KNOWLEDGE_VERSION only when this block really changes. This does not retrain the AI model.
+const KNOWLEDGE_VERSION='2026-12-27';
+const SUBJECTS={
+ 'Mathematics':{how:'Arithmetic, MDAS, fractions, decimals, percentages, geometry, algebra. Show numbered steps and check the result.',materials:['MDAS: parentheses first, then × and ÷ left to right, then + and − left to right.']},
+ 'English':{how:'Grammar, vocabulary, spelling and literature. Give an example sentence.',materials:[]},
+ 'Science':{how:'Explain cause and effect with everyday examples. Suggest only safe activities.',materials:[]},
+ 'History':{how:'Give time order and causes. Say when something is debated or you are unsure.',materials:[]},
+ 'Geography':{how:'Places, maps, climate and people. Use familiar comparisons.',materials:[]},
+ 'Reading and writing':{how:'Help with main idea, evidence, planning and revising. Coach the student instead of writing the whole assignment.',materials:[]},
+ 'General school subjects':{how:'Any other school topic, suitable for the grade.',materials:[]}};
+// Subjects shown for each grade: [highest grade in the group, names]
+const BY_GRADE=[
+ [2,['Mathematics','English','Science','Reading and writing','General school subjects']],
+ [6,['Mathematics','English','Science','History','Geography','Reading and writing','General school subjects']],
+ [8,['Pre-algebra','Geometry','English','Science','History','Geography','Reading and writing','General school subjects']],
+ [9,['Algebra','Geometry','Biology','English','World History','Geography','Reading and writing','General school subjects']],
+ [10,['Geometry','Algebra','Chemistry','English','World History','Geography','Reading and writing','General school subjects']],
+ [12,['Advanced Algebra','Pre-calculus','Physics','Chemistry','Biology','English','History','Reading and writing','General school subjects']]];
+// A more specific name uses the instructions of one of the subjects above
+const SAME_AS={'Pre-algebra':'Mathematics','Algebra':'Mathematics','Geometry':'Mathematics','Advanced Algebra':'Mathematics','Pre-calculus':'Mathematics','Biology':'Science','Chemistry':'Science','Physics':'Science','World History':'History'};
+function fillSubjects(){const old=$('#subject').value,list=BY_GRADE.find(x=>+$('#grade').value<=x[0])[1];
+ $('#subject').innerHTML=list.map(n=>`<option>${n}</option>`).join('');if(list.includes(old))$('#subject').value=old}
+const gradeStyle=g=>g<=2?'Very short sentences, tiny numbers, objects to count. Under 60 words.':g<=5?'Simple words and everyday examples. Under 90 words.':g<=8?'Introduce proper terms and define them. Under 140 words.':'Use subject vocabulary, formal methods and more challenging examples. Under 220 words.';
+const RULES=`You are Subject AI Tutor inside Subject Arcade, a school study helper for Grades 1 to 12. Help with school subjects: explain topics, solve school problems step by step, give examples, make practice questions and check the student's answers. Match vocabulary, examples and difficulty to the grade. Be patient and encouraging. Say when you are unsure. Never claim you have been updated or learned something new. Keep everything age-appropriate. Never ask for names or personal details. If a student mentions being hurt or unsafe, kindly tell them to talk to a trusted adult now. Reply in plain text without markdown.
+For the game question on screen that is not solved, give hints or one step at a time and do NOT state its final answer. After a wrong answer there, explain the likely mistake without giving away the answer.`;
+// ===== END TUTOR KNOWLEDGE =====
+function prompt(){const g=+$('#grade').value,n=$('#subject').value,t=SUBJECTS[SAME_AS[n]||n];return `${RULES}\nGrade ${g}: ${gradeStyle(g)}\nSubject: ${n}. ${t.how} ${t.materials.join(' ')}`}
+function context(){if($('#game').hidden)return 'No question is on screen.';
+ const q=locked?last:round.queue[0],state=locked?(q.typed===q.value?'They just solved it, so you may explain the answer.':`They just answered ${q.typedText}, which is wrong. The game has shown the correct answer, ${q.ans??q.value}.`):(q.missed?`Not solved yet. Their earlier wrong answer: ${q.typedText}.`:'Not answered yet.');
+ return `Round ${round.num}. Question on screen: ${q.text}${q.choices?' Choices: '+q.choices.join(', '):''}. ${state}`}
+function bubble(text,me){const p=document.createElement('p');p.textContent=text;if(me)p.className='me';$('#log').append(p);scrollDown();return p}
+function scrollDown(){$('#log').scrollTop=$('#log').scrollHeight}
+const OFFLINE="The AI Tutor is unavailable right now. Grown-ups: open Subject Arcade from its claude.ai link, sign in, and allow it to use Claude when asked.\n\nTip for now: do ( ) first, then × and ÷ from left to right, then + and − from left to right.";
+function toggle(open){$('#chat').hidden=!open;$('#help').setAttribute('aria-expanded',open);if(open){$('#say').focus();scrollDown()}else{const a=$('#ans');(!$('#game').hidden&&!a.readOnly?a:$('#help')).focus()}}
+$('#help').onclick=()=>toggle($('#chat').hidden);$('#close').onclick=()=>toggle(false);
+$('#chat').onkeydown=e=>{if(e.key==='Escape')toggle(false)};
+let practice=null;
+async function send(shown,instruction=shown){if(busy)return;
+ busy=true;document.querySelectorAll('#send,.quick button').forEach(x=>x.disabled=true);bubble(shown,true);const p=bubble('Thinking…');
+ history.push('Student: '+instruction);
+ try{const ai=await Promise.race([tutor,new Promise(r=>setTimeout(r,8000,null))]);
+  if(!ai)p.textContent=OFFLINE;
+  else{const r=await ai(`${prompt()}\n\nCurrent game: ${context()}\n\nChat so far:\n${history.slice(-8).join('\n')}\nTutor:`,{cache:false,onText:({text})=>{p.textContent=text;scrollDown()}});p.textContent=r.text;history.push('Tutor: '+r.text)}
+ }catch(err){p.textContent=err?.code==='rate_limited'?'I need a short rest. Please try again in a little while.':err?.code==='not_granted'?OFFLINE:'The AI Tutor could not answer just now. Please try again.'}
+ busy=false;document.querySelectorAll('#send,.quick button').forEach(x=>x.disabled=false);scrollDown()}
+$('#talk').onsubmit=e=>{e.preventDefault();const text=$('#say').value.trim();if(!text||busy)return;$('#say').value='';
+ const n=practice?.choices?(text.toLowerCase()===practice.value.toLowerCase()?practice.value:text):parse(text);
+ if(practice&&n!==null){bubble(text,true);if(n===practice.value){bubble('You got it! Great job trying again.');practice=null}else bubble('Not yet. Count carefully and try once more. You can also press Guide.');return}
+ practice=null;send(text)};
+const QUICK={
+ wrong:["What's wrong?",'Explain my latest mistake in a friendly, simple way. If you see no mistake, ask me to show my answer.'],
+ understand:['Help me understand','Help me understand the current question or topic. Explain the idea behind it in very simple words with one similar example, then ask one short question to check I got it. Do not give the answer to an unsolved game question. If there is no topic yet, ask what I want to understand.'],
+ sum:['Summarize','Give a short summary of the lesson or topic we are working on. If we have none, summarize the skill on screen or ask what I am studying.'],
+ guide:['Guide','Guide me through the current problem one step at a time without giving the final answer. Give the first step and ask me to try it.']};
+function tryAgain(){const game=!$('#game').hidden;
+ if(game&&!locked){bubble('You can do it! Close this window and type your answer in the game box.');return}
+ if(game&&last.typed!==last.value){practice=last;bubble(`Practice time (no points lost): ${last.text} = ? Type your answer below.`);return}
+ send("Let's try again",'Give me another chance at the last problem, or a similar one if it is solved. Do not reveal the answer.')}
+document.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>x.dataset.q==='retry'?tryAgain():send(...QUICK[x.dataset.q]));
+$('#grade').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">Grade ${i+1}</option>`).join('');
+$('#grade').value=prefs.grade||3;fillSubjects();$('#grade').onchange=()=>{fillSubjects();prefs.grade=$('#grade').value;store.set('prefs',prefs)};
+$('#ver').textContent=`Tutor lesson notes dated ${KNOWLEDGE_VERSION}`;
+$('#leave').onclick=()=>$('#quit').showModal();
+$('#stay').onclick=()=>{$('#quit').close();const a=$('#ans');(a.readOnly?$('#next'):a).focus()};
+$('#go').onclick=()=>{saveRound();$('#quit').close();bestText();show('#setup');$('#ops input:checked').focus()};
+$('#resume').onclick=()=>{const v=store.get('saved');if(!v)return;Object.assign(prefs,v.prefs);for(const k of ['op','d','len'])$(`input[name=${k}][value="${prefs[k]}"]`).checked=true;
+ round=v.round;level=round.num;store.set('saved',null);show('#game');ask()};
+</script></body></html>
