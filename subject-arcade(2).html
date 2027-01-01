@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subject Arcade</title>
+<meta name="claude:search" content="A math, English and science practice game for children and learners. Pick addition, subtraction, multiplication, division or MDAS, a level and a round length, then answer on a graph-paper arcade screen. Missed questions come back until solved, and each new round is a bit harder.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf4ff;--line:#cfe2f7;--card:#fff;--ink:#17224d;--edge:#17224d;--go:#ffd23f;--ok:#0b6b45;--no:#8a3b00;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111a38;--line:#1f2b54;--card:#1a2548;--ink:#f1f5ff;--edge:#8ea2e0;--ok:#72e6ad;--no:#ffbd80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111a38;--line:#1f2b54;--card:#1a2548;--ink:#f1f5ff;--edge:#8ea2e0;--ok:#72e6ad;--no:#ffbd80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/28px 28px;color:var(--ink);font:18px/1.45 Fredoka,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px 16px 96px}
+#help{position:fixed;z-index:20;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#ff9fb2;border-radius:99px}
+#help b{display:inline-block;width:1.5em;border-radius:50%;background:#17224d;color:#fff;margin-right:6px}
+#chat{position:fixed;z-index:20;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(370px,calc(100vw - 24px));height:min(480px,calc(100dvh - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:8px;margin:0;padding:12px}
+.head{display:flex;justify-content:space-between;align-items:center}.head h2{font-size:1.3rem}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:1rem}
+#log p{margin:0;padding:8px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--edge);align-self:flex-start}
+#log p.me{align-self:flex-end;background:#ffe566;color:#17224d}
+#chat{height:min(620px,calc(100dvh - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));overflow-y:auto}
+#log{min-height:110px}
+.pick,.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}
+.pick select{width:100%;font:inherit;padding:5px;border-radius:10px;border:2px solid var(--edge);background:var(--card);color:var(--ink)}
+.quick button{font-size:.9rem;padding:6px;background:#8ce9b5}
+dialog{background:var(--card);color:var(--ink);border:3px solid var(--edge);border-radius:20px;max-width:min(90vw,420px);text-align:center;font-size:1.3rem;font-weight:600}
+dialog::backdrop{background:#0009}dialog .row{justify-content:center}
+#leave{background:#ff9fb2}
+#talk{display:flex;gap:8px}#talk input{flex:1;min-width:0;font:inherit;padding:8px;border-radius:12px;border:3px solid var(--edge);background:var(--card);color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:2rem;margin:0}h2{margin:.2em 0}
+.panel{background:var(--card);border:3px solid var(--edge);border-radius:20px;padding:18px;margin-top:14px;box-shadow:0 6px 0 var(--edge)}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-weight:600;margin-bottom:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.opts label{position:relative;display:block}
+.opts input{position:absolute;opacity:0}
+.opts span{display:block;text-align:center;padding:10px;border:3px solid #17224d;border-radius:14px;background:var(--c,#fff);color:#17224d;font-weight:600;box-shadow:0 4px 0 #17224d;cursor:pointer;height:100%}
+.opts b{display:block;font-size:1.9rem;line-height:1.2}
+.opts input:checked+span{transform:translateY(4px);box-shadow:none;outline:4px solid var(--ink);outline-offset:2px}
+.opts input:checked+span:after{content:" ✓"}
+button,#ans{font:inherit;font-weight:600;border:3px solid #17224d;border-radius:14px;padding:10px 18px}
+button{background:var(--go);color:#17224d;cursor:pointer;box-shadow:0 4px 0 #17224d}
+button.alt{background:#fff}
+button:disabled{background:#d5d9e4;color:#3b4260;box-shadow:none;cursor:not-allowed}
+:focus-visible,.opts input:focus-visible+span{outline:4px solid #e0218a;outline-offset:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600}
+progress{width:100%;height:14px;accent-color:#e0218a}
+#q{font-size:clamp(1.8rem,8vw,3.2rem);font-weight:700;text-align:center;margin:18px 0}
+#ans{width:100%;font-size:1.8rem;text-align:center;background:var(--card);color:var(--ink);border-color:var(--edge)}
+#msg{min-height:3em;font-weight:600;margin-top:14px}
+.ok{color:var(--ok)}.no{color:var(--no)}
+.pop{animation:pop .35s}@keyframes pop{50%{transform:scale(1.04)}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.opts span{transition:none}}
+/* NEW LOOK */
+body{background:var(--bg) radial-gradient(circle at 12% 8%,#ff9fb266,transparent 30%),radial-gradient(circle at 90% 25%,#8ce9b555,transparent 32%),radial-gradient(circle at 50% 100%,#b9b4ff66,transparent 40%);background-color:var(--bg);background-attachment:fixed;min-height:100vh}
+header{background:linear-gradient(120deg,#5b3df5,#c0268f);color:#fff;padding:14px 18px;border-radius:24px;border:3px solid var(--edge);box-shadow:0 6px 0 var(--edge)}
+h1{font-size:clamp(1.6rem,7vw,2.4rem);text-shadow:0 3px 0 #17224d}h1:before{content:"🎮 "}
+.panel{border-radius:28px;padding:22px 18px;margin-top:18px}
+legend{font-size:1.2rem}
+#ops{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+#ops span{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:92px;padding:8px 4px;border-radius:20px;font-size:.95rem}
+#levels,#lens{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+#levels span,#lens span{border-radius:99px}
+.opts input:checked+span:after{content:"";}
+.opts input:checked+span{background:linear-gradient(#fff8,transparent),var(--c);outline-color:#e0218a}
+button{border-radius:99px;transition:transform .12s,filter .12s}
+button:enabled:hover{transform:translateY(-2px);filter:brightness(1.06)}
+button:enabled:active{transform:translateY(3px);box-shadow:none}
+#setup>button:not([type]),#start,#check,#next,#nextRound{font-size:1.2rem;flex:1 1 100%;width:100%}
+#setup>button{margin-top:8px}
+.stats span{background:#ffe566;color:#17224d;padding:4px 12px;border-radius:99px;border:2px solid #17224d}
+progress{appearance:none;border:2px solid var(--edge);border-radius:99px;overflow:hidden;height:18px;margin-top:12px;background:var(--card)}
+progress::-webkit-progress-bar{background:var(--card)}progress::-webkit-progress-value{background:linear-gradient(90deg,#8ce9b5,#e0218a)}progress::-moz-progress-bar{background:#e0218a}
+#q{background:var(--bg);border:3px dashed var(--edge);border-radius:22px;padding:24px 8px}
+#ans{border-radius:99px}
+#msg:not(:empty){padding:12px 16px;border:3px solid currentColor;border-radius:18px}
+#done{text-align:center}#done h2:before{content:"🏆";display:block;font-size:3.5rem}#done .row{justify-content:center}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#pet{font-size:3.2rem;text-align:center;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+#stars{font-size:2.8rem}
+.fly{position:fixed;left:50%;top:50%;z-index:30;font-size:1.6rem;font-weight:700;pointer-events:none;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(40deg);opacity:0}}
+#choices{counter-reset:c}#choices button:before{counter-increment:c;content:counter(c,upper-alpha) ". "}
+#howto{position:fixed;z-index:20;right:138px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#8ce9b5}
+.panel{border-top:10px solid #e0218a}dialog{box-shadow:0 12px 40px #0006}
+#check,#start,#next,#nextRound,#setup>button:not([type]){background:linear-gradient(90deg,#ffd23f,#ff9fb2)}
+#ops span:hover{transform:translateY(-3px) rotate(-2deg)}
+/* EVERY SCREEN: tiny phones, big monitors and TVs, older browsers */
+@media(max-width:370px){#help{right:8px;font-size:.85rem;padding:6px 10px}#howto{right:112px;font-size:.85rem;padding:6px 10px}#ops{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){body{font-size:21px}main{max-width:780px}#howto{right:170px}}
+@supports not (height:100dvh){#chat{height:calc(100vh - 100px)}}
+.calm *{animation:none!important;transition:none!important}
+#settings .pick{text-align:left;font-size:1rem}
+#run{width:min(96vw,460px);max-height:96dvh;padding:10px;font-size:1rem}#run p{margin:6px 0;font-size:1.15rem}#run .row{margin-top:8px}
+#track{position:relative;height:min(320px,42dvh);min-height:180px;overflow:hidden;border-radius:16px;touch-action:none;background:repeating-linear-gradient(90deg,transparent 0 calc(33.34% - 3px),#fff calc(33.34% - 3px) 33.34%),linear-gradient(#5b3df5,#17224d)}
+#gate{position:absolute;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 4px}#gate button{padding:8px 2px;border-radius:12px;min-height:56px;font-size:1rem;overflow-wrap:anywhere}#gate button[aria-pressed=true]{background:#8ce9b5}
+#runner{position:absolute;bottom:4px;width:33.33%;font-size:2.6rem;transition:left .15s}
+/* player picture replaces the cat */
+#pet,#runner{font-size:0!important;background:url(data:image/jpeg;base64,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) center/contain no-repeat}
+#pet{width:90px;height:110px;margin:auto}
+#runner{height:92px}
+/* PHONE LAYOUT */
+button,.opts span,select{touch-action:manipulation}
+@media(max-width:520px){
+main{padding:8px 8px 92px}
+header{padding:8px 12px;border-radius:18px}h1{font-size:1.45rem}#snd{font-size:.85rem;padding:6px 10px}
+.panel{padding:14px 12px;margin-top:12px;border-radius:20px}
+#ops{grid-template-columns:repeat(3,1fr);gap:8px}#ops span{min-height:72px;font-size:.82rem;border-radius:16px}#ops b{font-size:1.5rem}
+#levels{grid-template-columns:repeat(3,1fr)}#lens{grid-template-columns:repeat(2,1fr)}
+#q{padding:16px 6px;margin:12px 0}.row{margin-top:10px;gap:8px}button{min-height:48px}
+.stats{font-size:.9rem}
+#choices{grid-template-columns:1fr}
+#chat{left:8px;right:8px;width:auto;height:calc(100dvh - 92px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.quick{grid-template-columns:repeat(2,1fr)}.quick button{min-height:40px}#talk input,.pick select{font-size:16px}
+}
+</style></head><body><main>
+<header><h1>Subject Arcade</h1><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" id="gear" class="alt">⚙️ Settings</button><button id="snd" class="alt" aria-pressed="false">Sound off</button></div></header>
+
+<form id="setup" class="panel">
+<fieldset><legend>Choose a subject or operation</legend><div class="opts" id="ops"></div></fieldset>
+<fieldset><legend>Choose a level</legend><div class="opts" id="levels"></div></fieldset>
+<fieldset><legend>How many questions?</legend><div class="opts" id="lens"></div></fieldset>
+<p id="best"></p><button type="button" id="runbtn" class="alt">🏃 Cat Run</button> <button type="button" id="resume" class="alt" hidden>Continue saved round</button> <button>Next: how to play</button>
+</form>
+
+<section id="how" class="panel" hidden aria-labelledby="howh">
+<h2 id="howh" tabindex="-1">How to play</h2>
+<p><strong>English, Science, History and Geography:</strong> tap the answer you think is right.</p>
+<p>For math, type a whole number (or a fraction like 3/4 in fraction modes), then press Enter or “Check answer”. A first-try answer earns 10 points and builds your streak. A missed question comes back until you solve it, worth 5 points. The next round unlocks once every question is solved, and it is a bit harder.</p>
+<h2>MDAS example</h2>
+<p><strong>2 + 12 ÷ 3 × 2</strong></p>
+<ol><li>Parentheses come first (none here).</li><li>Multiply and divide from left to right: 12 ÷ 3 = 4, then 4 × 2 = 8.</li><li>Add and subtract from left to right: 2 + 8 = <strong>10</strong>.</li></ol>
+<h2>More modes</h2><p><strong>GMDAS:</strong> grouping symbols ( ) and [ ] first, inside ones before outside.<br><strong>PEMDAS:</strong> parentheses, then exponents (3² = 9), then × ÷, then + −.<br><strong>Fractions:</strong> to add or subtract, make the bottom numbers match: 1/2 + 1/4 = 2/4 + 1/4 = 3/4. To multiply, multiply tops and bottoms: 1/2 × 3/4 = 3/8.</p>
+<div class="row"><button id="start">Start the round</button><button class="alt menu">Back to choices</button></div>
+</section>
+
+<section id="game" class="panel" hidden>
+<div id="pet" aria-hidden="true">🐱</div><div class="stats"><span id="prog"></span><span id="score"></span><span id="streak"></span></div>
+<progress id="bar" aria-label="Questions solved"></progress>
+<form id="play" novalidate>
+<label for="ans"><div id="q" tabindex="-1"></div></label>
+<input id="ans" inputmode="numeric" autocomplete="off" aria-describedby="msg" placeholder="Your answer">
+<div class="opts" id="choices"></div>
+<div class="row"><button id="check">Check answer</button><button type="button" id="next" hidden>Next question</button></div>
+</form>
+<div id="msg" role="status" aria-live="polite"></div>
+<div class="row"><button type="button" disabled id="lock"></button></div>
+<div class="row"><button type="button" id="watch" class="alt">▶ Watch lesson</button><button type="button" id="leave">🚪 LEAVE</button><button class="alt" id="again">Restart round</button><button class="alt menu">Change mode</button></div>
+</section>
+
+<section id="done" class="panel" hidden aria-labelledby="doneh">
+<h2 id="doneh" tabindex="-1">Round complete!</h2>
+<div id="stars" role="img"></div><p id="sum"></p>
+<div class="row"><button type="button" id="retry" hidden>Retry missed questions</button><button id="nextRound">NEXT ROUND</button><button class="alt" id="replay">Replay this round</button><button class="alt menu">Change mode</button></div>
+</section>
+<footer style="text-align:center;font-weight:600;margin-top:20px">Subject Arcade 1.1.7</footer>
+</main>
+<dialog id="movie" aria-labelledby="mh" style="width:min(92vw,420px)"><p id="mh">Mini lesson</p><div aria-live="polite"><div id="scene" style="font-size:2rem;min-height:3.2em"></div><p id="cap" style="font-size:1.05rem;min-height:4.5em"></p></div><progress id="mbar" aria-label="Lesson progress"></progress><div class="row"><button type="button" id="mplay">Pause</button><button type="button" id="mclose" class="alt">Close</button></div></dialog>
+<dialog id="settings" aria-labelledby="seth"><p id="seth">Settings</p><div class="pick"><label>Language / Wika<select id="lang"><option value="">English</option><option value="fil">Filipino</option></select></label><label>Colors<select id="theme"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Text size<select id="size"><option value="">Normal</option><option value="22px">Big</option></select></label><label>Animations<select id="motion"><option value="">On</option><option value="off">Off</option></select></label></div><div class="row"><button type="button" id="wipe" class="alt">Reset best score</button><button type="button" id="setok">Done</button></div></dialog>
+<dialog id="run" aria-labelledby="runq"><label>Mode <select id="runop" style="font:inherit;padding:4px"></select></label><div id="runinfo"></div><p id="runq"></p><div id="track"><div id="gate"></div><div id="runner" aria-hidden="true">🐈</div></div><div id="runmsg" role="status"></div><div class="row"><button type="button" id="lft" aria-label="Move left">◀</button><button type="button" id="gobtn">Pause</button><button type="button" id="rgt" aria-label="Move right">▶</button></div><div class="row"><button type="button" id="runquit" class="alt">Close</button></div></dialog>
+<dialog id="quit" aria-labelledby="quith"><p id="quith">Don't give up! You can do it!</p><div class="row"><button type="button" id="stay" autofocus>Let's keep going!</button><button type="button" id="go" class="alt">Leave game</button></div></dialog>
+<section id="chat" class="panel" role="dialog" aria-labelledby="chath" hidden>
+<div class="head"><h2 id="chath">Subject AI Tutor</h2><button type="button" class="alt" id="close" aria-label="Close tutor">✕</button></div>
+<div class="pick"><label>Grade<select id="grade"></select></label><label>Subject<select id="subject"></select></label></div>
+<div id="log" role="log" aria-live="polite" tabindex="0"><p>Hi! I'm your Subject AI Tutor. Need help with a question?</p></div>
+<div class="quick"><button type="button" data-q="retry">Let's try again</button><button type="button" data-q="wrong">What's wrong?</button><button type="button" data-q="sum">Summarize</button><button type="button" data-q="guide">Guide</button><button type="button" data-q="understand" style="grid-column:1/-1">Understand</button></div>
+<small id="ver"></small>
+<form id="talk"><input id="say" aria-label="Message the tutor" autocomplete="off" maxlength="300" placeholder="Ask a question"><button id="send">SEND</button></form>
+</section>
+<button type="button" id="howto">💡 How to do this</button>
+<button type="button" id="help" aria-expanded="false" aria-controls="chat"><b aria-hidden="true">?</b>HELP</button>
+<script>
+// LOGIC
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function evaluate(s){const t=s.match(/\d+|[+−×÷()\[\]²³]/g);let i=0;
+ const atom=()=>{const x=t[i++];let v;if(x==='('||x==='['){v=expr();i++}else v=+x;while(t[i]==='²'||t[i]==='³')v**=t[i++]==='²'?2:3;return v};
+ const term=()=>{let v=atom();while(t[i]==='×'||t[i]==='÷')v=t[i++]==='×'?v*atom():v/atom();return v};
+ const expr=()=>{let v=term();while(t[i]==='+'||t[i]==='−')v=t[i++]==='+'?v+term():v-term();return v};
+ return expr()}
+// e = rounds completed before this one; it widens and raises the number ranges
+function makeText(op,d,e0=0){
+ const lo=1+e0*[1,5,40][d],big=[10,100,999][d]+e0*[3,20,150][d],h=Math.floor(e0/2);
+ let a=rnd(lo,big),b=rnd(lo,big);
+ if(op==='add')return `${a} + ${b}`;
+ if(op==='sub')return `${Math.max(a,b)} − ${Math.min(a,b)}`;
+ const f=()=>d===0?[rnd(1+h,5+e0),rnd(1+h,5+e0)]:d===1?[rnd(2+h,12+e0),rnd(2+h,12+e0)]:[rnd(11+h,30+2*e0),rnd(3+h,15+e0)];
+ [a,b]=f();
+ if(op==='mul'){const m=()=>rnd(Math.min([1,2,4][d]+h,6),Math.min([5,10,10][d]+e0,10));return `${m()} × ${m()}`}
+ if(op==='div')return `${a*b} ÷ ${b}`;
+ const m=[5,9,15][d]+e0*[1,2,3][d],n=()=>rnd(2+h,m);
+ a=n();b=n();const c=n(),e=n(),k=n();
+ if(op==='gmdas'){const g=[[()=>`(${a} + ${b}) × ${c}`,()=>`${a} × (${b+c} − ${c})`],[()=>`[${a} + (${b} × ${c})] − ${rnd(1,a)}`,()=>`(${k*e} ÷ ${e}) × (${b} + ${c})`],[()=>`[(${a} + ${b}) × ${c}] − (${k*c} ÷ ${k})`,()=>`${a} × [${b} + (${c} × ${e})]`]][d];return g[rnd(0,g.length-1)]()}
+ if(op==='pemdas'){const x=rnd(2,[4,6,9][d]+h),y=rnd(2,3+d),g=[[()=>`${x}² + ${b}`,()=>`${a} + ${x}² × ${y}`],[()=>`(${y} + ${x})² − ${rnd(1,(y+x)**2)}`,()=>`${k*x} ÷ ${x} + ${y}³`],[()=>`${a} × (${x}² − ${Math.min(y,4)}) + ${c}`,()=>`[${y}³ + (${k*x} ÷ ${x})] × ${c}`]][d];return g[rnd(0,g.length-1)]()}
+ const sets=[
+  [()=>`${a} + ${b} × ${c}`,()=>`${a} × ${b} − ${rnd(1,a*b)}`,()=>`${k*c} ÷ ${c} + ${a}`],
+  [()=>`${a} × ${b} + ${c} × ${e}`,()=>`${k*b} ÷ ${b} + ${c} × ${e}`,()=>`${a} + ${b} × ${c} − ${rnd(1,a)}`],
+  [()=>`(${a} + ${b}) × ${c} − ${rnd(1,c)}`,()=>`${a} × (${b+c} − ${c}) + ${k*e} ÷ ${e}`,()=>`${k*b} ÷ ${b} × ${c} + ${e}`,()=>`(${k*c+e} − ${e}) ÷ ${c} + ${a} × ${b}`,()=>`${a*b} − ${a} + ${c} × ${e}`]];
+ return sets[d][rnd(0,sets[d].length-1)]()}
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fraction=(n,d)=>{const g=gcd(n,d);return d===g?`${n/g}`:`${n/g}/${d/g}`};
+const BANK={"fil":["Ano ang Ingles ng aso?|dog|cat|bird;Ano ang Ingles ng pusa?|cat|dog|fish;Ano ang Ingles ng bahay?|house|school|tree;Ano ang Ingles ng tubig?|water|fire|air;Ano ang Ingles ng araw sa langit?|sun|moon|star;Ano ang Ingles ng buwan sa langit?|moon|sun|cloud;Ano ang Ingles ng isda?|fish|bird|frog;Ano ang Ingles ng ibon?|bird|fish|ant;Ano ang Ingles ng libro?|book|pen|bag;Ano ang Ingles ng puno?|tree|leaf|rock;Ano ang kulay ng dahon na sariwa?|berde|asul|itim;Ilan ang dalawa at isa?|tatlo|apat|lima;Ano ang kasunod ng lima?|anim|pito|apat;Saan nag-aaral ang bata?|paaralan|palengke|ospital;Sino ang nagtuturo sa klase?|guro|doktor|pulis;Ano ang ginagamit sa pagsulat?|lapis|kutsara|suklay;Ano ang sinasabi pagkatanggap ng regalo?|salamat|paalam|aray;Ano ang bati sa umaga?|Magandang umaga|Magandang gabi|Paalam;Ano ang iniinom ng sanggol?|gatas|suka|toyo;Ano ang ginagamit kapag umuulan?|payong|pamaypay|walis","Kasalungat ng malaki?|maliit|mataas|mabigat;Kasalungat ng mainit?|malamig|maalat|malambot;Kasalungat ng mabilis?|mabagal|maliksi|malakas;Kasalungat ng masaya?|malungkot|masigla|mabait;Kasingkahulugan ng maganda?|marikit|pangit|marumi;Kasingkahulugan ng matalino?|marunong|tamad|mahina;Alin ang pangngalan?|mesa|tumakbo|maganda;Alin ang pandiwa?|kumain|bata|pula;Alin ang pang-uri?|matamis|lumakad|paaralan;Panghalip para sa sarili?|ako|ikaw|siya;Panghalip para sa kausap?|ikaw|ako|sila;Maramihan ng bata?|mga bata|ang bata|si bata;Pantukoy sa pangalan ng isang tao?|si|ang mga|sa;Alin ang pangngalang pantangi?|Maria|babae|lungsod;Bantas sa dulo ng tanong?|?|.|,;Ilang titik ang alpabetong Filipino?|28|26|20;Alin ang patinig?|a|b|k;Kasalungat ng mataas?|mababa|mahaba|malapad;Kasalungat ng malinis?|marumi|makinis|maayos;Ilang pantig ang salitang bahay?|2|1|3","Aspekto ng kumain?|naganap|nagaganap|magaganap;Aspekto ng kumakain?|nagaganap|naganap|magaganap;Aspekto ng kakain?|magaganap|naganap|nagaganap;Paghahambing gamit ang parang o tulad?|simili|metapora|personipikasyon;Tuwirang paghahambing na walang tulad?|metapora|simili|pag-uyam;Pagbibigay-katangiang tao sa bagay?|personipikasyon|simili|pagmamalabis;Labis na paglalarawan?|hyperbole|simili|metapora;Sumulat ng Florante at Laura?|Francisco Balagtas|Jose Rizal|Lope K. Santos;Sumulat ng Noli Me Tangere?|Jose Rizal|Francisco Balagtas|Amado V. Hernandez;Ang Ibong Adarna ay isang?|korido|sanaysay|balita;Pangunahing tauhan ng kuwento?|bida|tagpuan|banghay;Lugar at panahon ng kuwento?|tagpuan|tauhan|tema;Pagkakasunod-sunod ng pangyayari?|banghay|tagpuan|pamagat;Salitang naglalarawan sa pandiwa?|pang-abay|pang-uri|pangngalan;Salitang nag-uugnay gaya ng at?|pangatnig|pandiwa|panghalip;Salitang-ugat ng kumain?|kain|kuma|main;Unlapi sa salitang maganda?|ma-|-da|ga-;Ang di gaanong tuwirang pananalita?|idyoma|pangngalan|pantig;Kahulugan ng butas ang bulsa?|walang pera|maraming pera|bagong damit;Kahulugan ng bukas-palad?|matulungin|madamot|mahiyain"],"hist":["The past is studied in?|history|cooking|music;A time of 100 years is a?|century|decade|week;A time of 10 years is a?|decade|century|month;Old objects are kept in a?|museum|bakery|garage;Who came first in your family?|grandparents|children|babies;Before cars, people often rode?|horses|rockets|jets;A line of events in order is a?|timeline|menu|map key;Yesterday is in the?|past|future|present;National hero of the Philippines?|Jose Rizal|Albert Einstein|Isaac Newton;The Egyptians built the?|pyramids|Eiffel Tower|Colosseum;A king's wife is a?|queen|knight|farmer;Long ago, light often came from?|candles|LED bulbs|phones;A very old written record is a?|document|sandwich|balloon;Tomorrow is in the?|future|past|middle ages;Dinosaurs lived before?|people|the Earth|the Sun;A person who digs up old things?|archaeologist|pilot|dentist;Knights often lived near?|castles|airports|malls;A year has how many months?|12|10|8;Old letters help us learn about the?|past|weather tomorrow|future;The Great Wall is in?|China|Brazil|Canada","Philippine independence was proclaimed in?|1898|1946|1521;Who proclaimed it in Kawit?|Emilio Aguinaldo|Jose Rizal|Manuel Quezon;Magellan reached the Philippines in?|1521|1898|1945;Leader who fought Magellan at Mactan?|Lapulapu|Bonifacio|Mabini;Founder of the Katipunan?|Andres Bonifacio|Antonio Luna|Sergio Osmeña;Author of Noli Me Tangere?|Jose Rizal|Apolinario Mabini|Juan Luna;First US President?|George Washington|Abraham Lincoln|Thomas Edison;World War II ended in?|1945|1918|1939;World War I began in?|1914|1939|1898;Romans spoke?|Latin|French|Arabic;Pharaohs ruled ancient?|Egypt|Greece|China;Democracy famously began in?|Athens|London|Tokyo;First person to walk on the Moon?|Neil Armstrong|Yuri Gagarin|Buzz Aldrin;The Colosseum is in?|Rome|Paris|Cairo;Spain ruled the Philippines for about?|300 years|30 years|1,000 years;The Berlin Wall fell in?|1989|1969|2001;Paper was invented in?|China|Italy|Mexico;People Power in the Philippines was in?|1986|1972|1946;The Inca lived mainly in?|the Andes|the Alps|the Sahara;Columbus reached the Americas in?|1492|1592|1392","The French Revolution began in?|1789|1776|1815;US Declaration of Independence year?|1776|1789|1812;Constantinople fell in?|1453|1066|1492;The Magna Carta was sealed in?|1215|1066|1415;The Norman Conquest of England was in?|1066|1215|1588;The Renaissance began in?|Italy|Russia|Sweden;The printing press in Europe is credited to?|Gutenberg|Galileo|Newton;The Treaty of Paris of 1898 passed the Philippines to the?|United States|British|Japanese;The Cold War rivals were the US and?|Soviet Union|Brazil|India;Napoleon's final defeat was at?|Waterloo|Trafalgar|Leipzig;The Industrial Revolution began in?|Britain|China|Egypt;Cuneiform was developed in?|Mesopotamia|Peru|Japan;The United Nations was founded in?|1945|1919|1960;First President of the Philippine Commonwealth?|Manuel Quezon|Jose Laurel|Manuel Roxas;The Code of Hammurabi is from?|Babylon|Sparta|Rome;The Meiji Restoration was in?|Japan|Korea|Thailand;Martial law in the Philippines was declared in?|1972|1986|1965;The Russian Revolutions happened in?|1917|1905 only|1945;The Silk Road was mainly for?|trade|farming|sports;Brain of the Philippine Revolution?|Apolinario Mabini|Antonio Luna|Melchora Aquino"],"geo":["A drawing of places is a?|map|poem|song;A very large body of salt water?|ocean|pond|puddle;Land with water all around?|island|hill|valley;A very high landform?|mountain|plain|beach;The sun rises in the?|east|west|north;The opposite of north is?|south|east|west;A round model of Earth?|globe|cube|clock;Capital of the Philippines?|Manila|Cebu City|Davao City;A large sandy dry place?|desert|swamp|lake;Water that flows to the sea?|river|island|rock;A place with many trees?|forest|desert|runway;The coldest area is near the?|poles|equator|beach;A mountain that can erupt?|volcano|valley|delta;The Philippines is in?|Asia|Africa|Europe;Land beside the sea?|coast|peak|cave;A small town in the country?|village|ocean|planet;Which is blue on most maps?|water|roads|forests;A compass shows?|direction|time|weight;Low land between hills?|valley|summit|cliff;People who live in the Philippines?|Filipinos|Brazilians|Canadians","How many continents are commonly taught?|7|5|9;Largest ocean?|Pacific|Atlantic|Indian;Largest continent?|Asia|Africa|Europe;Smallest continent?|Australia|Europe|Antarctica;Largest island of the Philippines?|Luzon|Cebu|Palawan;Capital of Japan?|Tokyo|Osaka|Kyoto;Capital of France?|Paris|Lyon|Rome;The line at 0 degrees latitude?|equator|prime meridian|tropic;Largest hot desert?|Sahara|Gobi|Kalahari;Highest mountain above sea level?|Everest|Apo|Fuji;Mayon Volcano is in?|Albay|Batangas|Bukidnon;Highest Philippine mountain?|Mount Apo|Mayon|Pinatubo;The Nile flows into the?|Mediterranean Sea|Red Sea|Indian Ocean;Capital of Australia?|Canberra|Sydney|Melbourne;Country shaped like a boot?|Italy|Spain|Greece;Longest river in the Philippines?|Cagayan River|Pasig River|Pampanga River;The Amazon is mostly in?|South America|Africa|Asia;Southern main island group?|Mindanao|Luzon|Visayas;Capital of Canada?|Ottawa|Toronto|Vancouver;Frozen continent?|Antarctica|Asia|Africa","Latitude measures distance from the?|equator|prime meridian|poles only;Longitude is measured from the?|prime meridian|equator|date palm;Deepest ocean trench?|Mariana|Java|Tonga;Deepest known trench near the Philippines?|Philippine Trench|Manila Bay|Sulu Ridge;Capital of Brazil?|Brasília|Rio de Janeiro|São Paulo;Capital of Turkey?|Ankara|Istanbul|Izmir;Largest country by area?|Russia|Canada|China;Smallest country?|Vatican City|Monaco|Malta;A river mouth landform of sediment?|delta|fjord|mesa;A deep narrow glacial sea inlet?|fjord|delta|atoll;A ring-shaped coral island?|atoll|isthmus|mesa;A narrow strip joining two lands?|isthmus|strait|gulf;A narrow water passage?|strait|isthmus|plateau;A high flat landform?|plateau|basin|delta;The Andes are in?|South America|Europe|Africa;Lines joining equal heights on a map?|contour lines|borders|meridians;The Ring of Fire circles the?|Pacific|Atlantic|Arctic;Country with most land in the Sahara?|Algeria|Kenya|Iran;Capital of New Zealand?|Wellington|Auckland|Christchurch;Plates move in the theory of?|plate tectonics|evolution|relativity"],"eng": ["Plural of cat?|cats|cates|caties;Opposite of hot?|cold|warm|sunny;Which is a verb?|run|red|table;Which is a noun?|dog|quickly|happy;Opposite of big?|small|tall|huge;A sentence starts with a?|capital letter|comma|period;I ___ a student.|am|is|are;She ___ happy.|is|am|are;Which word rhymes with hat?|bat|hot|hit;Which is a color?|blue|jump|chair;Plural of box?|boxes|boxs|boxies;Which ends a question?|?|.|,;Opposite of up?|down|over|top;___ apple|an|a|two;Which is a vowel?|e|t|s;They ___ friends.|are|is|am;Which is an animal?|horse|spoon|cloud;Opposite of day?|night|noon|sun;Which is spelled right?|friend|freind|frend;Past of jump?|jumped|jumps|jumping", "Past tense of go?|went|goed|gone;Which is an adjective?|bright|sing|slowly;Which is an adverb?|quickly|quick|quickness;Synonym of happy?|glad|angry|tired;Antonym of begin?|end|start|open;Plural of child?|children|childs|childes;Which is a pronoun?|they|chair|green;Past of eat?|ate|eated|eats;He ___ to school daily.|goes|go|going;Which is spelled right?|because|becuase|becouse;Which joins two ideas?|but|under|very;Plural of leaf?|leaves|leafs|leafes;Synonym of fast?|rapid|slow|calm;Which is a proper noun?|Manila|city|river;___ going home. (they are)|They're|Their|There;Comparative of good?|better|gooder|best;Past of write?|wrote|writed|written;Which is a preposition?|under|jump|soft;A story's main person is the?|character|setting|title;Where and when a story happens?|setting|plot|theme", "\"As brave as a lion\" is a?|simile|metaphor|pun;\"Time is gold\" is a?|metaphor|simile|idiom;\"The wind whispered\" shows?|personification|hyperbole|simile;Synonym of abundant?|plentiful|scarce|tiny;Antonym of ancient?|modern|old|historic;Which is spelled right?|necessary|neccessary|necesary;Neither of them ___ ready.|is|are|were;If I ___ you, I would rest.|were|am|is;Which is passive voice?|The cake was eaten.|He ate cake.|She is eating.;The central message of a story?|theme|setting|dialogue;Past participle of swim?|swum|swam|swimmed;\"I've told you a million times\" is?|hyperbole|simile|alliteration;Repeated first sounds are?|alliteration|rhyme|irony;A word replacing a noun is a?|pronoun|adverb|conjunction;Meaning of reluctant?|unwilling|eager|proud;Correct: between you and ___|me|I|myself;Which is a conjunction?|although|beneath|rapidly;Prefix meaning \"again\"?|re-|un-|pre-;Who tells a first-person story?|a character using I|an unnamed outsider|the reader;Synonym of benevolent?|kind|cruel|lazy"], "sci": ["What do plants need to make food?|sunlight|darkness|sand;Which animal lays eggs?|chicken|dog|cat;We see with our?|eyes|ears|nose;Water freezes into?|ice|steam|smoke;The Sun is a?|star|planet|moon;Which is a living thing?|tree|rock|spoon;We hear with our?|ears|eyes|hands;Fish breathe using?|gills|wings|feet;Which can fly?|bird|turtle|frog;Roots are part of a?|plant|car|cloud;Which is a liquid?|milk|wood|brick;A baby frog is a?|tadpole|puppy|cub;We smell with our?|nose|tongue|knee;Rain falls from?|clouds|caves|trees;Which is hot?|fire|snow|ice cream;How many legs has an insect?|six|four|eight;Which planet do we live on?|Earth|Mars|Venus;Bees help flowers by?|pollinating|watering|cutting;Which pulls things down?|gravity|color|sound;Teeth help us?|chew food|hear|see", "Which gas do we need to breathe?|oxygen|helium|neon;Plants take in which gas?|carbon dioxide|helium|hydrogen;Which organ pumps blood?|heart|liver|stomach;Water boils at sea level at?|100 °C|50 °C|200 °C;Closest planet to the Sun?|Mercury|Venus|Mars;Liquid turning to gas is?|evaporation|freezing|melting;Gas turning to liquid is?|condensation|boiling|melting;An animal eating only plants is a?|herbivore|carnivore|omnivore;Which is a mammal?|whale|shark|lizard;We breathe using our?|lungs|kidneys|bones;Largest planet?|Jupiter|Saturn|Earth;Plants make food by?|photosynthesis|digestion|respiration;Which conducts electricity well?|copper|rubber|plastic;The Moon moves around the?|Earth|Mars|Jupiter;Sound cannot travel through?|a vacuum|water|steel;The hard frame of the body is the?|skeleton|skin|muscle;Which is a solid?|stone|oil|air;Magnets attract?|iron|paper|glass;A caterpillar becomes a?|butterfly|spider|worm;The red planet is?|Mars|Neptune|Mercury", "The powerhouse of the cell?|mitochondrion|nucleus|ribosome;Chemical symbol of water?|H₂O|CO₂|O₂;Symbol for gold?|Au|Ag|Go;Symbol for iron?|Fe|Ir|In;Unit of force?|newton|joule|watt;Unit of energy?|joule|volt|pascal;Negative particle in an atom?|electron|proton|neutron;Neutral particle in an atom?|neutron|electron|ion;pH of pure water at 25 °C?|7|1|14;DNA in a plant cell is mostly in the?|nucleus|cell wall|vacuole;Plant cells have, animal cells lack?|cell wall|membrane|cytoplasm;Most common gas in air?|nitrogen|oxygen|argon;Blood cells that fight germs?|white|red|platelets;Speed with direction is?|velocity|mass|density;Mass divided by volume is?|density|weight|pressure;Table salt formula?|NaCl|KCl|HCl;Rock formed from cooled magma?|igneous|sedimentary|metamorphic;Energy of motion is?|kinetic|potential|chemical;Tubes that carry water in plants?|xylem|phloem|stomata;Atomic number counts the?|protons|neutrons|molecules"]};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+// later rounds move up a level every two rounds, stopping at Hard
+function quiz(op,d,len,num){return mix(BANK[op][Math.min(2,d+Math.floor((num-1)/2))].split(';')).slice(0,len).map(r=>{const [text,value,...w]=r.split('|');return{text,value,ans:value,choices:[value,...w]}})}
+// word problems: plus, minus, times (up to 10) and sharing
+function story(d,e){const pick=a=>a[rnd(0,a.length-1)],n=pick(['Ben','Ana','Leo','Mia','Jose','Liza']),it=pick(['apples','marbles','stickers','books','mangoes','pencils']),kind=pick(['add','sub','mul','div','fadd','ftimes']);
+ if(kind[0]==='f'){const x=makeQ(kind,d,e),[p,r]=x.text.split(/ [+×] /),[top,bot=1]=x.ans.split('/').map(Number);
+  const text=kind==='fadd'?`${n} drinks ${p} of a liter of juice in the morning and ${r} of a liter later. How many liters is that in all?`:`${n} has ${r} of a cake and eats ${p} of that piece. What fraction of the whole cake did ${n} eat?`;
+  return{text,value:x.ans,ans:x.ans,choices:[x.ans,fraction(top+1,bot),fraction(top,bot+1)],story:true,kind,eq:x.text}}
+ const big=[10,30,100][d]+e*[2,5,20][d],f=()=>rnd(2,Math.min(10,[5,10,10][d]+e));let a=rnd(2,big),b=rnd(2,big),value,text,sym;
+ if(kind==='add'){sym='+';value=a+b;text=`${n} has ${a} ${it}. A teacher gives ${n} ${b} more. How many ${it} does ${n} have now?`}
+ else if(kind==='sub'){if(a<b)[a,b]=[b,a];sym='−';value=a-b;text=`${n} has ${a} ${it} and gives ${b} to a friend. How many ${it} are left?`}
+ else if(kind==='mul'){a=f();b=f();sym='×';value=a*b;text=`${n} has ${a} bags. Each bag has ${b} ${it}. How many ${it} are there in all?`}
+ else{b=f();value=f();a=b*value;sym='÷';text=`${n} shares ${a} ${it} equally among ${b} friends. How many ${it} does each friend get?`}
+ const set=new Set([value]);while(set.size<3){const w=value+pick([-10,-5,-2,-1,1,2,5,10]);if(w>=0)set.add(w)}
+ const ans=String(value);return{text,value:ans,ans,choices:[...set].map(String),story:true,kind,eq:`${a} ${sym} ${b}`}}
+// game effects
+function juice(right,q){$('#pet').textContent=right?(round.streak>2?'😻🔥':'😸'):'🙀';
+ if(!right||prefs.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ for(let k=0;k<14;k++){const x=document.createElement('span');x.className='fly';x.setAttribute('aria-hidden','true');x.textContent=k?['⭐','✨','🎉'][k%3]:`+${q.missed?5:10}`;x.style.setProperty('--x',rnd(-160,160)+'px');x.style.setProperty('--y',rnd(-220,60)+'px');document.body.append(x);setTimeout(()=>x.remove(),900)}}
+function makeQ(op,d,e=0){if(op==='story')return story(d,e);
+ if(op[0]!=='f'){const text=makeText(op,d,e);return{text,value:evaluate(text)}}
+ const top=[6,9,12][d]+e;let q=rnd(2,top),s=d===0?q:d===1?q*rnd(2,3):rnd(2,top),p=rnd(1,q-1),r=rnd(1,s-1),sign={fadd:'+',fsub:'−',ftimes:'×'}[op];
+ if(op==='fsub'&&p*s<r*q)[p,q,r,s]=[r,s,p,q];
+ const num=op==='ftimes'?p*r:op==='fadd'?p*s+r*q:p*s-r*q;
+ return{text:`${p}/${q} ${sign} ${r}/${s}`,value:num/(q*s),ans:fraction(num,q*s)}}
+function makeRound(op,d,len,num=1){const seen=new Map();if(BANK[op])for(const x of quiz(op,d,len,num))seen.set(x.text,x);while(seen.size<len){const x=makeQ(op,d,num-1);seen.set(x.text,x)}
+ return{num,len,queue:[...seen.values()].map(x=>({...x,missed:false})),solved:0,asked:0,score:0,streak:0,first:0}}
+// whole number, fraction (3/4) or mixed number (1 1/2)
+const parse=s=>{const m=s.trim().match(/^(?:(\d+)\s+(?=\d+\s*\/))?(\d+)(?:\s*\/\s*(\d+))?$/);if(!m)return null;const d=+(m[3]??1);return d?((+m[1]||0)*d+ +m[2])/d:null};
+function answer(r,n){const q=r.queue.shift(),right=n===q.value;
+ if(!q.missed)r.asked++;
+ if(right){r.solved++;r.score+=q.missed?5:10;r.streak++;if(!q.missed)r.first++}
+ else{q.missed=true;r.streak=0;r.queue.push(q)}
+ return{right,q}}
+// UI
+const $=s=>document.querySelector(s);
+const store={get(k){try{return JSON.parse(localStorage.getItem('mathArcade.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('mathArcade.'+k,JSON.stringify(v))}catch{}}};
+const prefs=Object.assign({op:'add',d:'0',len:'10',sound:false},store.get('prefs'));
+function radios(id,name,items){$(id).innerHTML=items.map(([v,l,sym,c])=>`<label><input type="radio" name="${name}" value="${v}" ${prefs[name]===v?'checked':''}><span style="--c:${c||'#fff'}">${sym?`<b aria-hidden="true">${sym}</b>`:''}${l}</span></label>`).join('')}
+radios('#ops','op',[['add','Addition','+','#ff9fb2'],['sub','Subtraction','−','#ffc078'],['mul','Times','×','#ffe566'],['div','Division','÷','#8ce9b5'],['mdas','MDAS','( )','#b9b4ff'],['gmdas','GMDAS','[ ]','#9fd8ff'],['pemdas','PEMDAS','x²','#f3b5f0'],['fadd','Fraction +','½+','#ffd0a8'],['fsub','Fraction −','½−','#c8f08f'],['ftimes','Fraction ×','½×','#a8ece6'],['eng','English','Aa','#ffc9de'],['sci','Science','🔬','#d4f7a8'],['hist','History','🏛️','#f5deb3'],['geo','Geography','🌏','#bfe6ff'],['story','Word Problems','📖','#ffe0a3'],['fil','Filipino','🇵🇭','#ffd1d1']]);
+radios('#levels','d',[['0','Easy'],['1','Medium'],['2','Hard']]);
+radios('#lens','len',[['10','10 questions'],['20','20 questions']]);
+let round,level=1,locked=false,audio;
+function show(id){for(const s of ['#setup','#how','#game','#done'])$(s).hidden=s!==id;scrollTo(0,0)}
+function bestText(){$('#resume').hidden=!store.get('saved');$('#best').textContent=`Your best score: ${store.get('best')||0}`}
+function soundLabel(){$('#snd').textContent=prefs.sound?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',prefs.sound)}
+function beep(ok){if(!prefs.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?660:300;g.gain.value=.08;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.15)}catch{}}
+const said=q=>q.choices||q.story?`${q.text} Answer: ${q.ans??q.value}.`:`${q.text} = ${q.ans??q.value}.`;
+function stats(){$('#score').textContent=`Score: ${round.score}`;$('#streak').textContent=`Streak: ${round.streak}`;$('#bar').max=round.len;$('#bar').value=round.solved;
+ const left=round.queue.filter(q=>q.missed).length;
+ $('#lock').textContent=`🔒 Next round locked${left?`: ${left} to retry`:''}`}
+function ask(){const q=round.queue[0];if(!q)return finish();
+ if(!round.reviewed&&round.asked===round.len)return review();locked=false;
+ $('#prog').textContent=q.missed?`Round ${round.num} retries: ${round.queue.length} left`:`Round ${round.num}: question ${round.asked+1} of ${round.len}`;
+ $('#pet').textContent='🐱';$('#q').textContent=q.choices||q.story?q.text:q.text+' = ?';$('#q').style.fontSize=q.choices||q.story?'1.4rem':'';$('#choices').replaceChildren(...mix(q.choices||[]).map(c=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=c;b.onclick=()=>{$('#ans').value=c;$('#play').requestSubmit()};return b}));$('#msg').textContent='';$('#msg').className='';
+ const i=$('#ans'),cur=round.queue[0],pick=!!cur.choices,frac=!pick&&cur.ans!==undefined;i.hidden=pick;i.inputMode=frac?'text':'numeric';i.placeholder=frac?'Like 3/4':'Your answer';i.value='';i.readOnly=false;i.removeAttribute('aria-invalid');$('#check').hidden=!!q.choices;$('#next').hidden=true;stats();i.focus()}
+function saveRound(){store.set('saved',{round,prefs:{op:prefs.op,d:prefs.d,len:prefs.len}})}
+function begin(){store.set('saved',null);round=makeRound(prefs.op,+prefs.d,+prefs.len,level);show('#game');ask()}
+function results(title,text,open){const got=round.first/round.len,stars=got===1?3:got>=.7?2:1;$('#stars').textContent='⭐'.repeat(stars);$('#stars').setAttribute('aria-label',stars+' of 3 stars');$('#doneh').textContent=title;$('#sum').textContent=text;$('#retry').hidden=open;$('#nextRound').disabled=!open;$('#nextRound').textContent=open?'NEXT ROUND':'🔒 NEXT ROUND';show('#done');$('#doneh').focus()}
+// Shown once, after the last new question, if anything was missed
+function review(){round.reviewed=true;results(`Round ${round.num} results`,`${round.first} of ${round.len} correct on the first try. Score so far: ${round.score}. Solve ${round.queue.length} missed to unlock the next round.`,false)}
+function finish(){const old=store.get('best')||0;if(round.score>old)store.set('best',round.score);
+ results(`Round ${round.num} complete!`,`You solved all ${round.len} questions, ${round.first} on the first try. Score: ${round.score}. ${round.score>old?'That is a new best!':'Best score: '+old+'.'}`,true)}
+$('#setup').onsubmit=e=>{e.preventDefault();level=1;const f=new FormData(e.target);for(const k of ['op','d','len'])prefs[k]=f.get(k);store.set('prefs',prefs);show('#how');$('#howh').focus()};
+$('#play').onsubmit=e=>{e.preventDefault();if(locked)return;
+ const i=$('#ans'),m=$('#msg'),n=round.queue[0].choices?i.value:parse(i.value);
+ if(n===null){i.setAttribute('aria-invalid','true');m.className='no';m.textContent=i.value.trim()?'Type a whole number like 12, or a fraction like 3/4. No letters or decimals.':'The answer box is empty. Type a number, then press Enter.';i.focus();return}
+ round.queue[0].typed=n;round.queue[0].typedText=i.value.trim();last=round.queue[0];locked=true;document.querySelectorAll('#choices button').forEach(b=>b.disabled=true);i.removeAttribute('aria-invalid');i.readOnly=true;const {right,q}=answer(round,n);
+ m.className=(right?'ok':'no')+' pop';
+ m.textContent=right?['Great work!','You got it!','Nice thinking!'][rnd(0,2)]+` ${said(q)}`:`Good try! ${said(q)} You’ll get another go at this one.`;
+ beep(right);stats();juice(right,q);if(!right)setTimeout(()=>explain(q,q.typedText));$('#check').hidden=true;const x=$('#next');x.hidden=false;x.textContent=round.queue.length&&(round.reviewed||round.asked<round.len)?'Next question':'See results';x.focus()};
+$('#next').onclick=ask;
+$('#retry').onclick=()=>{show('#game');ask()};
+$('#nextRound').onclick=()=>{if(round.queue.length)return;level=round.num+1;begin()};$('#start').onclick=$('#again').onclick=$('#replay').onclick=begin;
+document.querySelectorAll('.menu').forEach(b=>b.onclick=()=>{if(!$('#game').hidden)saveRound();bestText();show('#setup');$('#ops input:checked').focus()});
+$('#snd').onclick=()=>{prefs.sound=!prefs.sound;store.set('prefs',prefs);soundLabel();beep(true)};
+// MINI LESSONS: each step is [picture, explanation]. Plus, minus, times and division use the numbers on screen and stop before the answer.
+const LESSONS={
+add:[['🍎🍎🍎','Start with 3 apples.'],['🍎🍎🍎 + 🍎🍎','Get 2 more apples.'],['3 + 2 = 5','Count them all: 5. Adding puts groups together.']],
+sub:[['🍪🍪🍪🍪🍪','Start with 5 cookies.'],['🍪🍪🍪❌❌','Take 2 away.'],['5 − 2 = 3','3 are left. Subtracting takes away.']],
+mul:[['⭐⭐⭐⭐','One group has 4 stars.'],['⭐⭐⭐⭐<br>⭐⭐⭐⭐<br>⭐⭐⭐⭐','Make 3 equal groups.'],['3 × 4 = 12','Times means equal groups added together: 4 + 4 + 4.']],
+div:[['🍬🍬🍬🍬🍬🍬','You have 6 candies.'],['🍬🍬 | 🍬🍬 | 🍬🍬','Share them equally among 3 friends.'],['6 ÷ 3 = 2','Each friend gets 2.']],
+mdas:[['2 + 12 ÷ 3 × 2','Do × and ÷ first, from left to right.'],['2 + <b>4</b> × 2','12 ÷ 3 = 4.'],['2 + <b>8</b>','4 × 2 = 8.'],['10','Last, add: 2 + 8 = 10.']],
+gmdas:[['[2 + (3 × 2)] − 1','Start with the inside grouping.'],['[2 + <b>6</b>] − 1','3 × 2 = 6.'],['<b>8</b> − 1','Finish the brackets: 2 + 6 = 8.'],['7','8 − 1 = 7.']],
+pemdas:[['(1 + 2) × 3²','Parentheses first.'],['<b>3</b> × 3²','1 + 2 = 3.'],['3 × <b>9</b>','Then the exponent: 3² = 3 × 3.'],['27','Then multiply.']],
+fadd:[['1/2 + 1/4','The bottom numbers are different.'],['<b>2/4</b> + 1/4','1/2 is the same as 2/4.'],['3/4','Add the tops. Keep the bottom.']],
+fsub:[['3/4 − 1/2','Make the bottom numbers match.'],['3/4 − <b>2/4</b>','1/2 is the same as 2/4.'],['1/4','Subtract the tops. Keep the bottom.']],
+ftimes:[['1/2 × 3/4','No need to match the bottoms.'],['(1 × 3) / (2 × 4)','Multiply top by top and bottom by bottom.'],['3/8','That is half of three quarters.']],
+eng:[['🐶 dog','A noun names a person, place, animal or thing.'],['🏃 run','A verb tells an action.'],['The <b>happy</b> dog runs.','An adjective describes a noun.']],
+sci:[['☀️','A plant gets light from the sun.'],['💧 + 🌬️','It takes in water and carbon dioxide.'],['🌿','It makes food and gives off oxygen. This is photosynthesis.']],
+hist:[['⬅️ past','History is about what happened before now.'],['1521 → 1898 → 1946','A timeline puts events in order.'],['📜 🏺','Old writings and objects give us clues.']],
+fil:[['🏠 bahay','Basahin ang tanong nang dahan-dahan.'],['🔍','Hanapin ang mahalagang salita.'],['✅','Alisin ang maling sagot, saka pumili.']],
+story:[['📖','Read the story twice.'],['🔢','Find the numbers and what is being asked.'],['+ − × ÷','Choose what to do, then solve.']],
+geo:[['🗺️','A map is a drawing of a place from above.'],['🧭','North is up on most maps. South is down.'],['🌅','East is to the right and west is to the left.']]};
+let film,at=0,timer;
+function frame(){const [pic,text]=film[at],x=$('#scene');x.innerHTML=pic;x.className='';void x.offsetWidth;x.className='pop';$('#cap').textContent=text;$('#mbar').max=film.length;$('#mbar').value=at+1}
+function stop(){clearInterval(timer);timer=0;$('#mplay').textContent=at<film.length-1?'Play':'Replay'}
+function play(){clearInterval(timer);$('#mplay').textContent='Pause';timer=setInterval(()=>{at++;frame();if(at===film.length-1)stop()},4000)}
+function lessonFor(){const q=locked?last:round.queue[0],op=q.kind||prefs.op,eq=q.eq||q.text,m=eq.match(/^(\d+) [+−×÷] (\d+)$/);
+ if(!m||!['add','sub','mul','div'].includes(op))return LESSONS[op].map(([pic,t])=>[pic,'Example: '+t]);
+ const a=+m[1],b=+m[2],row=n=>'⭐'.repeat(n),ask=t=>[eq+' = ?',t];
+ if((op==='add'&&a+b>30)||(op==='sub'&&a>30)||(op==='mul'&&(a>10||b>10))||(op==='div'&&a>40))return [[eq,'Look at the numbers in your question.'],ask({add:'Add the ones first, then the tens, then the hundreds. Carry when you reach 10.',sub:'Subtract the ones first, then the tens. Borrow if you need to.',mul:`Break ${b} into tens and ones. Multiply each part by ${a}, then add.`,div:`Think: what number times ${b} makes ${a}?`}[op])];
+ if(op==='add')return [[row(a),`Start with ${a}.`],[row(a)+' + '+row(b),`Add ${b} more.`],ask('Now count them all. What do you get?')];
+ if(op==='sub')return [[row(a),`Start with ${a}.`],[row(a-b)+'❌'.repeat(b),`Take ${b} away.`],ask('Now count the stars that are left.')];
+ if(op==='mul')return [[row(b),`One group has ${b}.`],[Array(a).fill(row(b)).join('<br>'),`Make ${a} equal groups of ${b}.`],ask('Now add the groups together. What do you get?')];
+ return [[row(a),`You have ${a} stars.`],[Array(b).fill('🧺').join(' '),`Share them equally into ${b} baskets, one at a time.`],ask('How many stars go in each basket?')]}
+// HOW TO DO THIS: a solved example that is different from the question, never showing its answer
+function howSteps(){if($('#game').hidden)return LESSONS[$('input[name=op]:checked').value];
+ const q=locked?last:round.queue[0],op=q.kind||prefs.op,eq=q.eq||q.text,ans=String(q.ans??q.value),safe=ans.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const found=new RegExp(`(^|[^\\w/])${safe}($|[^\\w/])`,'i'),leaks=f=>f.some(([pic,t])=>found.test((pic+' '+t).replace(/<[^>]*>/g,' ')));
+ const end=['✏️','Now try your own question. You can do it!'],row=n=>'⭐'.repeat(n);
+ if(['add','sub','mul','div'].includes(op)&&/^\d+ [+−×÷] \d+$/.test(eq))for(let k=0;k<60;k++){const a=rnd(2,9),b=rnd(2,5);
+  const [x,sym,y,r,pic,how]={add:[a,'+',b,a+b,row(a)+' + '+row(b),'Put both groups together and count.'],sub:[a+b,'−',b,a,row(a)+'❌'.repeat(b),'Cross out the ones taken away. Count the stars left.'],mul:[a,'×',b,a*b,Array(a).fill(row(b)).join('<br>'),`Make ${a} groups of ${b} and count them all.`],div:[a*b,'÷',b,a,Array(b).fill(row(a)).join(' | '),`Share into ${b} equal groups. Count one group.`]}[op];
+  const f=[[`${x} ${sym} ${y}`,'Here is an example.'],[pic,how],[`${x} ${sym} ${y} = ${r}`,'That solves the example.'],end];
+  if(`${x} ${sym} ${y}`!==eq&&!leaks(f))return f}
+ else{const f=[...LESSONS[op].map(([pic,t])=>[pic,'Example: '+t]),end];if(!leaks(f))return f}
+ return [['📖','Read the question slowly.'],['🔍','Find the important words or signs.'],['✅','Do one step at a time, then check your work.'],end]}
+$('#watch').onclick=$('#howto').onclick=e=>{film=e.currentTarget.id==='howto'?howSteps():lessonFor();at=0;frame();$('#movie').showModal();play()};
+$('#mplay').onclick=()=>{if(timer)return stop();if(at===film.length-1){at=0;frame()}play()};
+$('#mclose').onclick=()=>$('#movie').close();$('#movie').onclose=()=>stop();
+// LANGUAGE: swaps interface words only. Quiz questions, lesson steps and tutor chat are left as written.
+const FIL={'Choose a subject or operation':'Pumili ng asignatura o operasyon','Choose a level':'Pumili ng antas','How many questions?':'Ilang tanong?','Easy':'Madali','Medium':'Katamtaman','Hard':'Mahirap','10 questions':'10 tanong','20 questions':'20 tanong','Addition':'Pagdaragdag','Subtraction':'Pagbabawas','Times':'Pagpaparami','Division':'Paghahati','Word Problems':'Suliraning Pasalita','Science':'Agham','History':'Kasaysayan','Geography':'Heograpiya','Next: how to play':'Susunod: paano maglaro','How to play':'Paano maglaro','Start the round':'Simulan ang round','Back to choices':'Bumalik sa pagpipilian','Continue saved round':'Ituloy ang naka-save na round','Check answer':'Suriin ang sagot','Next question':'Susunod na tanong','See results':'Tingnan ang resulta','Restart round':'Ulitin ang round','Change mode':'Palitan ang laro','▶ Watch lesson':'▶ Panoorin ang aralin','🚪 LEAVE':'🚪 UMALIS','Retry missed questions':'Sagutin ulit ang mga mali','NEXT ROUND':'SUSUNOD NA ROUND','🔒 NEXT ROUND':'🔒 SUSUNOD NA ROUND','Replay this round':'Ulitin ang round na ito','HELP':'TULONG','💡 How to do this':'💡 Paano ito gawin','⚙️ Settings':'⚙️ Mga Setting','Settings':'Mga Setting','Colors':'Kulay','Text size':'Laki ng letra','Animations':'Animasyon','Reset best score':'I-reset ang best score','Done':'Tapos','Sound off':'Walang tunog','Sound on':'May tunog','Close':'Isara','Pause':'Ihinto','Play':'I-play','Replay':'Ulitin','SEND':'IPADALA','Your answer':'Sagot mo','Like 3/4':'Gaya ng 3/4','Ask a question':'Magtanong',"Let's keep going!":'Ituloy natin!','Leave game':'Umalis sa laro',"Don't give up! You can do it!":'Huwag sumuko! Kaya mo iyan!'};
+const RULE=[[/^Great work!|^You got it!|^Nice thinking!/,'Magaling!'],[/^Good try!/,'Subok lang nang subok!'],[/You’ll get another go at this one\./,'Susubukan mo ulit ito.'],[/^Score: /,'Puntos: '],[/^Streak: /,'Sunod-sunod: '],[/^Your best score: /,'Pinakamataas mong puntos: '],[/: question (\d+) of /,': tanong $1 sa '],[/Next round locked/,'Nakakandado ang susunod na round'],[/(\d+) to retry/,'$1 uulitin'],[/^Round (\d+) complete!/,'Tapos ang Round $1!']];
+function say(en){if(prefs.lang!=='fil')return en;const t=en.trim();return FIL[t]?en.replace(t,()=>FIL[t]):RULE.reduce((s,[r,v])=>s.replace(r,v),en)}
+function words(node){if(node.nodeType===3){if(node.parentElement?.closest('script,style,#log,#choices,#q,#cap,#runq,#track'))return;if(node.nodeValue!==node.out){node.en=node.nodeValue}const v=say(node.en);node.out=v;if(node.nodeValue!==v)node.nodeValue=v}else node.childNodes.forEach(words)}
+function speak(){words(document.body);for(const i of [$('#ans'),$('#say')]){i.dataset.en??=i.placeholder;i.placeholder=say(i.dataset.en)}document.documentElement.lang=prefs.lang==='fil'?'fil':'en'}
+new MutationObserver(list=>list.forEach(m=>m.type==='characterData'?words(m.target):m.addedNodes.forEach(words))).observe(document.body,{subtree:true,childList:true,characterData:true});
+$('#lang').value=prefs.lang||'';$('#lang').onchange=e=>{prefs.lang=e.target.value;store.set('prefs',prefs);speak()};
+// CAT RUN: lane runner that uses the same questions and retry rule, without touching the normal round
+let run,lane=1,pos=0,opts=[],tick,wait,paused=false,prev=0;
+const still=()=>prefs.motion==='off'||matchMedia('(prefers-reduced-motion:reduce)').matches;
+function lanes(q){if(q.choices)return mix(q.choices);const set=new Map([[q.value,q.ans??String(q.value)]]);
+ if(q.ans){const [n,d=1]=q.ans.split('/').map(Number);for(const w of [fraction(n+1,d),fraction(n+2,d),fraction(n,d+1),fraction(n+3,d)])if(set.size<3)set.set(parse(w),w)}
+ else while(set.size<3){const w=q.value+[-10,-3,-2,-1,1,2,3,10][rnd(0,7)];if(w>=0)set.set(w,String(w))}
+ return mix([...set.values()])}
+function move(n){if(paused||wait)return;lane=Math.max(0,Math.min(2,n));place()}
+function place(){$('#runner').style.left=lane*33.34+'%';[...$('#gate').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===lane))}
+function next(){wait=0;missed='';const q=run.queue[0];if(!q){cancelAnimationFrame(tick);$('#runq').textContent='Finish line!';$('#gate').replaceChildren();const best=Math.max(run.score,store.get('runBest')||0);store.set('runBest',best);$('#runmsg').textContent=`All ${run.len} solved. Score ${run.score}. Best run ${best}.`;$('#gobtn').textContent='Run again';return}
+ pos=0;paused=false;opts=lanes(q);$('#runq').textContent=q.choices||q.story?q.text:q.text+' = ?';$('#runmsg').textContent='';
+ $('#gate').replaceChildren(...opts.map((o,i)=>{const b=document.createElement('button');b.type='button';b.textContent=o;b.onclick=()=>move(i);return b}));$('#gate').style.top='0%';
+ $('#runinfo').textContent=`Score ${run.score} · Solved ${run.solved}/${run.len}`;$('#gobtn').textContent=still()?'Go':'Pause';place();prev=performance.now();if(!still())tick=requestAnimationFrame(step)}
+function step(now){const secs=run.queue[0].story?14:run.queue[0].choices?10:8+4*prefs.d;if(!paused)pos+=Math.min(now-prev,100)/(secs*1000);prev=now;$('#gate').style.top=Math.min(pos,1)*68+'%';if(pos>=1)return hit();tick=requestAnimationFrame(step)}
+function hit(){cancelAnimationFrame(tick);const o=opts[lane],q=run.queue[0],{right}=answer(run,q.choices?o:parse(o));
+ $('#runmsg').textContent=right?'😸 Nice jump!':`Good try! The answer is ${q.ans??q.value}. It will come back.`;$('#runinfo').textContent=`Score ${run.score} · Solved ${run.solved}/${run.len}`;beep(right);if(right)wait=setTimeout(next,1200);else{wait=-1;$('#gobtn').textContent='Continue';missed=`Cat Run question: ${q.text}${q.choices?' Choices: '+q.choices.join(', '):''}. They picked ${o}, which is wrong. The game has shown the correct answer, ${q.ans??q.value}.`;explain(q,o)}}
+function startRun(){const f=new FormData($('#setup'));for(const k of ['op','d','len'])prefs[k]=f.get(k);store.set('prefs',prefs);run=makeRound(prefs.op,+prefs.d,+prefs.len);lane=1;$('#runop').value=prefs.op;$('#chat').hidden=true;if(!$('#run').open)$('#run').showModal();next()}
+function stopRun(){cancelAnimationFrame(tick);clearTimeout(wait)}
+$('#runbtn').onclick=startRun;$('#runquit').onclick=()=>$('#run').close();$('#run').onclose=()=>{stopRun();missed='';$('#chat').hidden=true;document.body.insertBefore($('#chat'),$('#howto'));bestText()};
+$('#gobtn').onclick=()=>{if(wait===-1){$('#chat').hidden=true;return next()}if(!run.queue.length)return startRun();if(wait)return;if(still())return hit();paused=!paused;$('#gobtn').textContent=paused?'Resume':'Pause'};
+$('#lft').onclick=()=>move(lane-1);$('#rgt').onclick=()=>move(lane+1);
+$('#run').onkeydown=e=>{if(e.target.closest('#chat'))return;if(e.key==='ArrowLeft'){e.preventDefault();move(lane-1)}if(e.key==='ArrowRight'){e.preventDefault();move(lane+1)}};
+let sx;$('#track').onpointerdown=e=>sx=e.clientX;$('#track').onpointerup=e=>{if(Math.abs(e.clientX-sx)>35)move(lane+Math.sign(e.clientX-sx))};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#run').open&&!wait&&run.queue.length){paused=true;$('#gobtn').textContent='Resume'}});
+// WHY: on a wrong answer, show the reason and let the tutor explain
+const WHY={add:'Adding joins both groups, so count them all together.',sub:'Subtracting takes the second number away from the first.',mul:'Times means equal groups added together.',div:'Dividing shares into equal groups.',mdas:'Do × and ÷ first, then + and −, from left to right.',gmdas:'Solve inside ( ) and [ ] first, then × ÷, then + −.',pemdas:'Parentheses, then exponents, then × ÷, then + −.',fadd:'Make the bottom numbers match, then add the tops.',fsub:'Make the bottom numbers match, then subtract the tops.',ftimes:'Multiply top by top and bottom by bottom.'};
+// BUILT-IN EXPLANATIONS for when the AI cannot answer
+let whyQ;
+function steps(s){const out=[];for(let k=0;k<20;k++){const m=s.match(/[(\[]([^()\[\]]*)[)\]]/),seg=m?m[1]:s,o=seg.match(/\d+[²³]/)||seg.match(/\d+ [×÷] \d+/)||seg.match(/\d+ [+−] \d+/);
+ if(!o){if(!m)break;s=s.replace(m[0],seg);continue}const v=evaluate(o[0]),cut=seg.replace(o[0],v);s=m?s.replace(m[0],m[0][0]+cut+m[0].slice(-1)):cut;out.push(`Step ${out.length+1}: ${o[0]} = ${v}`)}return out}
+function builtin(){const inRun=$('#run').open,q=inRun?(wait===-1?whyQ:run.queue[0]):$('#game').hidden?null:locked?last:round.queue[0];if(!q)return OFFLINE;
+ const shown=inRun?wait===-1:locked,eq=q.eq||q.text,quizQ=q.choices&&!q.eq,f=eq.match(/^(\d+)\/(\d+) (\S) (\d+)\/(\d+)$/);let lines;
+ if(quizQ)lines=shown?[`The right answer is ${q.ans}.`,'Say the question and the answer together to help remember it.']:['Read each choice and cross out the ones that cannot be right.'];
+ else{if(f){const [,a,b,sign,c,d]=f,x=+a,y=+b,z=+c,w=+d;lines=sign==='×'?[`Multiply top by top and bottom by bottom: (${x} × ${z}) / (${y} × ${w})`,`That gives ${x*z}/${y*w}`]:[`Make the bottoms match: ${x*w}/${y*w} ${sign} ${z*y}/${y*w}`,`Work out the tops: ${sign==='+'?x*w+z*y:x*w-z*y}/${y*w}`]}else lines=steps(eq);
+  if(shown)lines.push(`Answer: ${q.ans??q.value}`);else lines=[...lines.slice(0,-1),lines.length>1?'Now you finish the last step.':`Now work out ${eq}. You can do it!`]}
+ return `The AI is not available, so here is the built-in help:\n${lines.join('\n')}`}
+function explain(q,picked){whyQ=q;const why=`Why: ${WHY[q.kind||prefs.op]||'Check the key words in the question.'} The right answer is ${q.ans??q.value}.`;
+ if($('#run').open){$('#run').append($('#chat'));$('#runmsg').textContent='Not yet. '+why}else $('#msg').textContent+=' '+why;
+ $('#chat').hidden=false;$('#help').setAttribute('aria-expanded',true);$('#close').focus();
+ bubble(`${q.text} You answered ${picked}. ${why}`);send('Why was my answer wrong?',`Explain in simple steps why ${picked} is wrong for "${q.text}" and how to get ${q.ans??q.value}.`)}
+$('#runop').innerHTML=[...document.querySelectorAll('input[name=op]')].map(r=>`<option value="${r.value}">${r.parentElement.querySelector('span').lastChild.textContent}</option>`).join('');
+$('#runop').onchange=e=>{stopRun();$(`input[name=op][value="${e.target.value}"]`).checked=true;startRun()};
+// SETTINGS
+function applySettings(){const h=document.documentElement;if(prefs.theme)h.dataset.theme=prefs.theme;else delete h.dataset.theme;h.classList.toggle('calm',prefs.motion==='off');document.body.style.fontSize=prefs.size||''}
+for(const k of ['theme','size','motion']){$('#'+k).value=prefs[k]||'';$('#'+k).onchange=e=>{prefs[k]=e.target.value;store.set('prefs',prefs);applySettings()}}
+$('#gear').onclick=()=>{$('#wipe').textContent='Reset best score';$('#settings').showModal()};$('#setok').onclick=()=>$('#settings').close();
+$('#wipe').onclick=e=>{if(e.target.textContent!=='Tap again to reset'){e.target.textContent='Tap again to reset';return}store.set('best',0);bestText();e.target.textContent='Best score reset'};
+applySettings();
+speak();
+bestText();soundLabel();
+// AI TUTOR: reads game state, never changes it. Claude is reached through the page's "sample" capability, so there is no API key here.
+let last,busy=false;const history=[];
+const tutor=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
+// ===== TUTOR KNOWLEDGE: edit this block to teach the tutor more =====
+// Add a subject: one new entry. Add learning material: put short text strings in its "materials" list.
+// Change KNOWLEDGE_VERSION only when this block really changes. This does not retrain the AI model.
+const KNOWLEDGE_VERSION='2027-01-01';
+const SUBJECTS={
+ 'Mathematics':{how:'Arithmetic, MDAS, fractions, decimals, percentages, geometry, algebra. Show numbered steps and check the result.',materials:['MDAS: parentheses first, then × and ÷ left to right, then + and − left to right.']},
+ 'English':{how:'Grammar, vocabulary, spelling and literature. Give an example sentence.',materials:[]},
+ 'Science':{how:'Explain cause and effect with everyday examples. Suggest only safe activities.',materials:[]},
+ 'History':{how:'Give time order and causes. Say when something is debated or you are unsure.',materials:[]},
+ 'Geography':{how:'Places, maps, climate and people. Use familiar comparisons.',materials:[]},
+ 'Reading and writing':{how:'Help with main idea, evidence, planning and revising. Coach the student instead of writing the whole assignment.',materials:[]},
+ 'Filipino':{how:'Talasalitaan, balarila at panitikan. Explain in simple Filipino, with English help if asked.',materials:[]},
+ 'General school subjects':{how:'Any other school topic, suitable for the grade.',materials:[]}};
+// Subjects shown for each grade: [highest grade in the group, names]
+const BY_GRADE=[
+ [2,['Mathematics','English','Science','Reading and writing','General school subjects']],
+ [6,['Mathematics','English','Science','History','Geography','Reading and writing','General school subjects']],
+ [8,['Pre-algebra','Geometry','English','Science','History','Geography','Reading and writing','General school subjects']],
+ [9,['Algebra','Geometry','Biology','English','World History','Geography','Reading and writing','General school subjects']],
+ [10,['Geometry','Algebra','Chemistry','English','World History','Geography','Reading and writing','General school subjects']],
+ [12,['Advanced Algebra','Pre-calculus','Physics','Chemistry','Biology','English','History','Reading and writing','General school subjects']]];
+// A more specific name uses the instructions of one of the subjects above
+const SAME_AS={'Pre-algebra':'Mathematics','Algebra':'Mathematics','Geometry':'Mathematics','Advanced Algebra':'Mathematics','Pre-calculus':'Mathematics','Biology':'Science','Chemistry':'Science','Physics':'Science','World History':'History'};
+function fillSubjects(){const old=$('#subject').value,list=[...BY_GRADE.find(x=>+$('#grade').value<=x[0])[1],'Filipino'];
+ $('#subject').innerHTML=list.map(n=>`<option>${n}</option>`).join('');if(list.includes(old))$('#subject').value=old}
+const gradeStyle=g=>g<=2?'Very short sentences, tiny numbers, objects to count. Under 60 words.':g<=5?'Simple words and everyday examples. Under 90 words.':g<=8?'Introduce proper terms and define them. Under 140 words.':'Use subject vocabulary, formal methods and more challenging examples. Under 220 words.';
+const RULES=`You are Subject AI Tutor inside Subject Arcade, a school study helper for Grades 1 to 12. Help with school subjects: explain topics, solve school problems step by step, give examples, make practice questions and check the student's answers. Match vocabulary, examples and difficulty to the grade. Be patient and encouraging. Say when you are unsure. Never claim you have been updated or learned something new. Tutor well: answer the actual question first, use the student's language (English or Filipino), check your arithmetic before replying, show one worked step at a time, and end with one short check question. Keep everything age-appropriate. Never ask for names or personal details. If a student mentions being hurt or unsafe, kindly tell them to talk to a trusted adult now. Reply in plain text without markdown.
+For the game question on screen that is not solved, give hints or one step at a time and do NOT state its final answer. After a wrong answer there, explain the likely mistake without giving away the answer.`;
+// ===== END TUTOR KNOWLEDGE =====
+function prompt(){const g=+$('#grade').value,n=$('#subject').value,t=SUBJECTS[SAME_AS[n]||n];return `${RULES}\nGrade ${g}: ${gradeStyle(g)}\nSubject: ${n}.${prefs.lang==='fil'?' Reply in Filipino.':''} ${t.how} ${t.materials.join(' ')}`}
+let missed='';
+function context(){if($('#run').open&&missed)return missed;
+ if($('#game').hidden)return 'No question is on screen.';
+ const q=locked?last:round.queue[0],state=locked?(q.typed===q.value?'They just solved it, so you may explain the answer.':`They just answered ${q.typedText}, which is wrong. The game has shown the correct answer, ${q.ans??q.value}.`):(q.missed?`Not solved yet. Their earlier wrong answer: ${q.typedText}.`:'Not answered yet.');
+ return `Round ${round.num}. Question on screen: ${q.text}${q.choices?' Choices: '+q.choices.join(', '):''}. ${state}`}
+function bubble(text,me){const p=document.createElement('p');p.textContent=text;if(me)p.className='me';$('#log').append(p);scrollDown();return p}
+function scrollDown(){$('#log').scrollTop=$('#log').scrollHeight}
+const OFFLINE="The AI Tutor is unavailable right now. Grown-ups: open Subject Arcade from its claude.ai link, sign in, and allow it to use Claude when asked.\n\nTip for now: do ( ) first, then × and ÷ from left to right, then + and − from left to right.";
+function toggle(open){$('#chat').hidden=!open;$('#help').setAttribute('aria-expanded',open);if(open){$('#say').focus();scrollDown()}else if($('#run').open)$('#gobtn').focus();else{const a=$('#ans');(!$('#game').hidden?(a.readOnly?$('#next'):a):$('#help')).focus()}}
+$('#help').onclick=()=>toggle($('#chat').hidden);$('#close').onclick=()=>toggle(false);
+$('#chat').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();toggle(false)}};
+let practice=null;
+async function send(shown,instruction=shown){if(busy)return;
+ busy=true;document.querySelectorAll('#send,.quick button').forEach(x=>x.disabled=true);bubble(shown,true);const p=bubble('Thinking…');
+ history.push('Student: '+instruction);
+ try{const ai=await Promise.race([tutor,new Promise(r=>setTimeout(r,8000,null))]);
+  if(!ai)p.textContent=builtin();
+  else{const r=await ai(`${prompt()}\n\nCurrent game: ${context()}\n\nChat so far:\n${history.slice(-14).join('\n')}\nTutor:`,{cache:false,onText:({text})=>{p.textContent=text;scrollDown()}});p.textContent=r.text;history.push('Tutor: '+r.text)}
+ }catch(err){p.textContent=builtin()}
+ busy=false;document.querySelectorAll('#send,.quick button').forEach(x=>x.disabled=false);scrollDown()}
+$('#talk').onsubmit=e=>{e.preventDefault();const text=$('#say').value.trim();if(!text||busy)return;$('#say').value='';
+ const n=practice?.choices?(text.toLowerCase()===practice.value.toLowerCase()?practice.value:text):parse(text);
+ if(practice&&n!==null){bubble(text,true);if(n===practice.value){bubble('You got it! Great job trying again.');practice=null}else bubble('Not yet. Count carefully and try once more. You can also press Guide.');return}
+ practice=null;send(text)};
+const QUICK={
+ wrong:["What's wrong?",'Explain my latest mistake in a friendly, simple way. If you see no mistake, ask me to show my answer.'],
+ understand:['Help me understand','Help me understand the current question or topic. Explain the idea behind it in very simple words with one similar example, then ask one short question to check I got it. Do not give the answer to an unsolved game question. If there is no topic yet, ask what I want to understand.'],
+ sum:['Summarize','Give a short summary of the lesson or topic we are working on. If we have none, summarize the skill on screen or ask what I am studying.'],
+ guide:['Guide','Guide me through the current problem one step at a time without giving the final answer. Give the first step and ask me to try it.']};
+function tryAgain(){const game=!$('#game').hidden;
+ if(game&&!locked){bubble('You can do it! Close this window and type your answer in the game box.');return}
+ if(game&&last.typed!==last.value){practice=last;bubble(`Practice time (no points lost): ${last.text} = ? Type your answer below.`);return}
+ send("Let's try again",'Give me another chance at the last problem, or a similar one if it is solved. Do not reveal the answer.')}
+document.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>x.dataset.q==='retry'?tryAgain():send(...QUICK[x.dataset.q]));
+$('#grade').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">Grade ${i+1}</option>`).join('');
+$('#grade').value=prefs.grade||3;fillSubjects();$('#grade').onchange=()=>{fillSubjects();prefs.grade=$('#grade').value;store.set('prefs',prefs)};
+$('#ver').textContent=`Tutor lesson notes dated ${KNOWLEDGE_VERSION}`;
+$('#leave').onclick=()=>$('#quit').showModal();
+$('#stay').onclick=()=>{$('#quit').close();const a=$('#ans');(a.readOnly?$('#next'):a).focus()};
+$('#go').onclick=()=>{saveRound();$('#quit').close();bestText();show('#setup');$('#ops input:checked').focus()};
+$('#resume').onclick=()=>{const v=store.get('saved');if(!v)return;Object.assign(prefs,v.prefs);for(const k of ['op','d','len'])$(`input[name=${k}][value="${prefs[k]}"]`).checked=true;
+ round=v.round;level=round.num;store.set('saved',null);show('#game');ask()};
+</script></body></html>
